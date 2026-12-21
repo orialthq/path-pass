@@ -1,0 +1,1916 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fbfcff"><title>PathPass Lab · 실내 위치 검증</title><meta property="og:title" content="PathPass Lab | 실내 위치 검증"><meta property="og:description" content="한 번 걸은 복귀 기록으로 네 가지 위치 추정 방법을 비교하고 3D 공간과 경로를 확인합니다."><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"><link rel="icon" href="data:image/png;base64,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"><style>:root{--ink:#13243c;--muted:#566881;--line:#dfe6ef;--blue:#154fd6;--soft:#edf4ff;--accent:#fc713d;--green:#027965;--canvas:#f2f5fa;--navy:#0a1930;--rad:22px;color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",Arial,sans-serif;color:var(--ink);font-size:16px;letter-spacing:-.027em;line-height:1.52}
+*{box-sizing:border-box}body,h1,h2,h3,p,figure,ol,ul,fieldset,button,dialog{margin:0;padding:0}body{background:var(--canvas);word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%;min-height:100svh}
+button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit}button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button{border:none;cursor:pointer;background:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:680;text-align:inherit;line-height:1.3}button:not(:disabled):active{transform:translateY(1px)}button:disabled{opacity:.44;cursor:default}button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #fd874e;outline-offset:3px}
+svg{display:block;flex-shrink:0;vertical-align:middle}img{display:block}a{color:var(--blue);text-underline-offset:3px}h1,h2,h3{font-weight:780;line-height:1.28;letter-spacing:-.045em}h1{font-size:clamp(26px,2.6vw,36px)}h2{font-size:23px}h3{font-size:17px}p{line-height:1.62;color:var(--muted)}[hidden]{display:none!important}
+#head{background:white;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}.header{height:72px;width:min(1260px,93%);display:flex;align-items:center;justify-content:space-between;gap:12px;margin:auto;position:relative}
+#brand{font-weight:850;letter-spacing:-1.25px;font-size:23px;gap:9px}#brand img{border-radius:22%}nav{height:100%;display:flex;gap:32px;position:absolute;left:50%;transform:translateX(-50%)}nav button{position:relative;padding:0 6px;color:#61708a;white-space:nowrap}nav button[aria-current]{color:var(--blue);font-weight:800}nav button[aria-current]:after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:currentColor;border-radius:4px 4px 0 0}.round{height:42px;width:42px;border-radius:50%;color:var(--muted);flex-shrink:0}.round:hover,.soft:hover{background:#e9f0fa}main{width:min(1200px,93%);margin:clamp(18px,3.6vh,40px) auto;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(365px,1fr);gap:20px;align-items:start}.grid>*{min-width:0}.panel{background:#fff;border:1px solid #dfe6ef;border-radius:var(--rad);box-shadow:0 5px 18px #182d5010;overflow:hidden}.pad{padding:25px}.space{display:grid;gap:16px;align-content:start}.row,.spread,.inline{display:flex;gap:10px;align-items:center}.spread{justify-content:space-between}.inline{flex-wrap:wrap}.muted,small,.sm,.note,.desc{color:var(--muted);font-weight:480}.sm,small{font-size:13px}.note{font-size:14px;line-height:1.55}.tiny{font-size:12px}.desc{font-size:15px}.num,time{font-variant-numeric:tabular-nums;letter-spacing:-.02em}.blue{color:var(--blue)}.kicker,.badge{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:760;color:var(--blue)}.badge{background:var(--soft);border-radius:8px;padding:5px 9px;white-space:nowrap;line-height:1.35}.badge.good{background:#e1f8f1;color:#00755f}.warn{color:#914100;background:#fff3e3}
+.btn,.primary,.soft,.plain,.dark,.danger{min-height:48px;font-size:15px;text-align:center;padding:10px 15px;justify-content:center;border-radius:14px;gap:8px;font-weight:720}.primary,.dark{background:var(--blue);color:white}.primary{min-height:56px;font-size:17px;font-weight:760}.primary:hover{background:#063fc3}.dark{background:var(--ink)}.soft{color:var(--blue);background:var(--soft)}.plain{border:1px solid #d7e0ee;background:white}.danger{background:#fff0ee;color:#b12a21}.wide{width:100%}.link{color:var(--blue);font-size:14px;min-height:34px}.line{height:1px;background:var(--line);margin:2px 0}.cols2{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.slim{font-size:13px;padding:6px 10px;min-height:36px;border-radius:10px}.hint{display:flex;gap:9px;align-items:flex-start;font-size:14px;padding:13px 15px;background:#f1f5fb;border-radius:12px;color:#475d78}.hint svg{margin-top:1px}.hint.caution{background:#fff6e8;color:#894817}.hint b{font-weight:780}
+.map{position:relative;background:#e6ecf3;isolation:isolate}.map>svg{width:100%;height:auto}.mapHead{position:absolute;top:18px;left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}.mapHead>*{background:#fffffff7;box-shadow:0 2px 8px #2a48791a;border:1px solid #dae2ed;pointer-events:auto;border-radius:13px;min-height:41px;display:flex;align-items:center;gap:7px;font-weight:730;color:var(--ink);font-size:14px;padding:7px 14px}.mapHead button{padding:6px 11px}.mapHead b{color:var(--blue)}.mapFoot{position:absolute;bottom:13px;right:16px;color:#435c75;font-size:12px;pointer-events:none;background:#f5f8fcdb;padding:3px 8px;border-radius:7px}.miniRoute{padding:17px 24px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px}.miniRoute b{display:block;font-size:17px}.miniRoute small{display:block;margin-top:1px}.miniRoute .rail{position:relative;height:4px;border-radius:10px;background:#dce5f1;display:flex;align-items:center;justify-content:space-between}.rail:before{content:"";width:var(--p);height:4px;background:var(--blue);border-radius:4px;position:absolute}.rail i{height:10px;width:10px;border-radius:50%;border:2px solid #becde0;background:white;z-index:1}.rail i.on{border-color:var(--blue);background:white}.rail i:last-child{border-color:var(--accent)}
+.heroPhoto{width:100%;height:clamp(170px,23vh,232px);position:relative;display:block;overflow:hidden;background:#e7eef8;border-radius:0}.heroPhoto img{width:100%;height:100%;object-fit:cover}.heroPhoto span{position:absolute;bottom:12px;right:13px;color:white;background:#0a1a31b8;backdrop-filter:blur(8px);padding:7px 10px;font-size:12px;display:flex;align-items:center;gap:6px;border-radius:10px}.over{padding:24px 26px;display:grid;gap:16px}.over h1{font-size:clamp(28px,2.7vw,36px);margin:4px 0 8px}.over .primary{display:flex;width:100%}.micro{color:var(--muted);font-size:13px;text-align:center}.subrow{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--muted);justify-content:center}.subrow button{min-height:35px;font-size:14px}.subrow b{color:#cfdaea;font-weight:400}.over .subrow{margin-top:-9px;margin-bottom:-7px}.pathIntro{padding:17px 0 0;display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;color:var(--muted);font-size:13px}.pathIntro a{font-size:13px}.pathIntro button{font-size:13px;color:var(--muted)}.sectionTitle{margin-bottom:21px}.sectionTitle h1{margin:3px 0 6px}
+.steps{display:grid;gap:0}.step{display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;gap:13px;min-height:62px;padding:11px 0;position:relative;border-bottom:1px solid var(--line)}.step:last-child{border:none}.step img{width:65px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0}.step i{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;font:700 13px Arial;background:#eef3f9;color:#556b85;flex-shrink:0}.step i.active{background:var(--blue);color:white}.step .grow{display:grid;gap:5px;flex:1}.step .grow b{line-height:1.32}.step small{line-height:1.45}.cap{font-size:12px;color:var(--muted);margin-top:7px}.timer{font-variant-numeric:tabular-nums;letter-spacing:.01em;font-weight:710}.tick{height:5px;background:#e8edf7;border-radius:5px;overflow:hidden}.tick span{display:block;height:100%;background:var(--blue)}.alertDot{display:inline-block;width:8px;height:8px;background:var(--accent);border-radius:50%}.activeWalk .pad{padding:22px 24px}.activeWalk h1{font-size:26px}.activeWalk .space{gap:13px}.activeWalk .heroPhoto{border-radius:15px;height:clamp(175px,28vh,280px)}.photoLarge{max-width:100%;max-height:56svh;object-fit:contain;background:#101f30;border-radius:14px;margin:auto}.fullPic{width:100%;display:grid;justify-items:center}.textCenter{text-align:center}.number{font-size:32px;letter-spacing:-.05em;line-height:1.16;font-weight:780}.score{display:flex;gap:8px}.score button{flex:1;padding:14px 4px;font-size:17px;border:1px solid var(--line);border-radius:12px}.score button.sel{background:var(--blue);color:white}.bar{height:7px;border-radius:5px;background:#e1eafa}.bar div{height:100%;background:var(--blue);border-radius:inherit}.entry{display:grid;gap:7px;padding:14px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;justify-content:stretch}.entry:last-child{border:0}.stat{padding:15px;border:1px solid var(--line);border-radius:14px;min-width:0}.stat b{font-size:23px;display:block;line-height:1.3;letter-spacing:-.04em}.stat small{display:block;margin-bottom:4px}.tag{display:inline-block;font-size:12px;color:var(--muted);font-weight:700}.scene{background:var(--navy);color:white}.scene .sceneView{height:clamp(310px,45vh,530px);position:relative;isolation:isolate}.scene canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}.sceneHead,.legend{padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}.sceneHead{border-bottom:1px solid #ffffff18}.scene .badge{background:#244263;color:#bcdeff}.scene button{background:#ffffff13;border:1px solid #ffffff20;color:white}.scene .tools{position:absolute;right:12px;bottom:14px;display:grid;gap:5px}.tools button{background:#112a49d9;border-radius:10px;width:39px;height:39px}.scene .legend{font-size:13px;justify-content:flex-start;gap:14px;color:#c6daee;border-top:1px solid #ffffff18;flex-wrap:wrap}.legend i{display:inline-block;vertical-align:middle;width:15px;height:3px;margin-right:5px;border-radius:5px}.chart{width:100%;height:90px}.chart text{font-size:11px}.sceneHelp{font-size:13px;color:#c0d1e8;padding:0 18px 15px}.graphCard{padding:16px;background:#f5f8fc;border-radius:14px}details{border-top:1px solid var(--line);padding:12px 0 0}summary{cursor:pointer;font-weight:700}details p,details li{font-size:14px;margin:9px 0 0}.copylist{padding-left:20px;display:grid;gap:11px;color:var(--muted)}.copylist b{color:var(--ink)}.copylist li::marker{font-weight:780;color:var(--blue)}
+input,select,textarea{width:100%;min-width:0;background:#f7f9fc;padding:13px;border:1px solid #d9e1ee;border-radius:11px;font-size:16px}input[type="checkbox"]{width:18px;height:18px;accent-color:var(--blue)}label{font-weight:650;font-size:14px}textarea{resize:vertical;display:block}dialog{width:min(495px,94%);max-height:90dvh;margin:auto;overflow:auto;overscroll-behavior:contain;border:none;color:var(--ink);border-radius:22px;box-shadow:0 15px 70px #0a244034}dialog::backdrop{background:#0d1a32a3;backdrop-filter:blur(4px)}.modalHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 16px 12px 23px;position:sticky;top:0;background:white;z-index:2;border-bottom:1px solid var(--line)}.modalHead h2{font-size:20px}.modalBody{padding:20px 23px 24px;display:grid;gap:15px;overflow-wrap:anywhere}body:has(dialog[open]){overflow:hidden}#toast{position:fixed;bottom:calc(27px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:15;font-size:14px;border-radius:16px;background:#162842;color:white;max-width:92%;width:max-content;box-shadow:0 5px 20px #09204030;pointer-events:none}#toast:not(:empty){padding:11px 18px}
+@media(min-width:901px){.grid .stay{position:sticky;top:18px}.map .mapSVG{min-height:380px}.tabletOnly{display:none}.over .title{min-height:114px}}
+@media(max-width:900px){body{background:#f5f7fb}.header{height:63px;gap:9px}.grid{grid-template-columns:100%;gap:14px}main{max-width:670px;margin:18px auto}.sectionTitle h1{font-size:27px}.map .mapSVG{max-height:440px}.over .title{min-height:0}.heroPhoto{height:210px}.mapInfo .miniRoute{display:none}.activeWalk .mapInfo{order:2}.activeWalk .heroPhoto{height:clamp(165px,29svh,295px)}.activeWalk .note{font-size:15px}.labGrid .sceneView{height:340px}.pathIntro{flex-wrap:wrap}nav{gap:20px}.desktopOnly{display:none}.front .heroPhoto{height:145px}}
+@media(max-width:620px){.header{height:59px;width:calc(100% - 28px);gap:7px}#brand{font-size:19px;gap:6px}#brand img{width:28px;height:28px}nav{position:static;transform:none;gap:12px;margin-left:auto}nav button{padding:0 1px;font-size:14px}.header .round{width:30px;height:38px}.header .round svg{width:20px}
+main{width:calc(100% - 26px);margin:13px auto}.grid{gap:12px}.panel{border-radius:19px}.over,.pad,.activeWalk .pad{padding:18px}.mapHead{top:10px;left:10px;right:10px}.mapHead>*{font-size:12px;min-height:32px;border-radius:10px;padding:5px 9px}.mapHead button{padding:5px 9px}.mapFoot{font-size:10px;bottom:7px;right:9px}.map .mapSVG{height:auto;max-height:none}.front .heroPhoto{display:none}.front .title h1{margin:4px 0}.over{gap:14px}.pathIntro{padding:14px 6px 4px;font-size:12px}.over .primary{min-height:54px}.activeWalk .space{gap:12px}.activeWalk h1{font-size:25px}.activeWalk .heroPhoto{height:clamp(156px,25svh,240px)}.activeWalk .btns{gap:8px}.activeWalk .btns button{padding:8px 5px;font-size:14px}.labGrid .sceneView{height:clamp(247px,36svh,340px)}.sceneHead,.legend{padding:12px 14px}.scene .legend{gap:10px}.sectionTitle{margin:6px 3px 14px}.sectionTitle p{font-size:14px}.sectionTitle .row{flex-wrap:wrap}.sectionTitle .btn{padding:10px}.number{font-size:29px}.stat{padding:12px}.stat b{font-size:21px}.btn,.plain,.soft{font-size:14px}.slim{font-size:13px}.step{gap:9px}.step img{width:55px}.step small{font-size:12px}.modalHead h2{font-size:19px}.modalBody{padding:17px 19px calc(21px + env(safe-area-inset-bottom))}dialog{max-height:92svh;width:100%;max-width:100%;margin:auto auto 0;border-radius:23px 23px 0 0}.header button{min-height:42px}.header .round{padding-left:4px}.modalHead{padding:10px 12px 9px 19px}}
+@media(max-width:365px){#brand{font-size:17px;letter-spacing:-1px}#brand img{width:24px;height:24px}nav{gap:8px}nav button{font-size:13px}.header .round{width:23px}.header{width:calc(100% - 18px)}.over,.pad,.activeWalk .pad{padding:15px}.stat b{font-size:19px}.subrow{gap:12px}.mapHead>*{min-height:30px}.sceneHead .slim{font-size:12px}}
+
+body{background:#f4f6fa;--line:#dfe6ef;--blue:#1354d6}
+#brand span{font-size:11px;letter-spacing:1.4px;background:#e7eeff;color:#1b54c9;font-weight:820;padding:5px 7px;border-radius:6px}
+.helpBtn,.headFile{font-size:14px;min-height:40px;border-radius:12px;padding:0 13px}
+.helpBtn{color:#435976}.headFile{background:#1451ce;color:white}.headFile:hover{background:#043fae}
+button:not(:disabled):hover{filter:brightness(.96)}
+main{margin-top:24px;padding-bottom:calc(36px + env(safe-area-inset-bottom))}
+.sourceBar,.intro{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.sourceBar{margin-bottom:22px;border-bottom:1px solid var(--line);padding:0 0 15px}
+.sourceBar .row{min-width:0;flex:1}.sourceBar strong{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
+#choose{border:1px solid #cbd7e6;border-radius:9px;min-width:0;max-width:520px;padding:6px 9px;font-size:15px;background:#fff}
+.intro{margin:0 0 20px}.intro p{font-size:15px;margin-top:6px}.intro button{flex-shrink:0}
+.metric,.metricRow{min-width:0;display:grid;gap:4px}
+.metricRow{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.metric{background:#f3f6fb;border-radius:13px;padding:13px 15px}
+.metric span{color:var(--muted);font-size:13px}.metric strong{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.notices{margin-bottom:16px}.scores h2{font-size:21px}
+.scoreLine{display:grid;grid-template-columns:auto 1fr;gap:30px;align-items:center;padding:13px 0;border-bottom:1px solid #edf0f5;font-variant-numeric:tabular-nums}
+.scoreLine:first-child{padding-top:0}.scoreLine:last-child{border:0;padding-bottom:0}
+.scoreLine small{display:block;font-size:12px;margin-top:2px}.scoreLine b{font-weight:740}
+.scoreRead{justify-self:stretch;text-align:right}.scoreRead b{font-size:19px}
+.vio{--fill:#0eafcc}.pdr{--fill:#f69838}.fusion{--fill:#9771e7}.pf{--fill:#81c240}
+.gauge{margin-top:7px;height:6px;border-radius:6px;background:#edf1f7;overflow:hidden}.gauge i{display:block;height:100%;background:var(--fill);border-radius:6px}
+.refRow{border-top:1px solid var(--line);padding-top:10px}.refRow button{flex-shrink:0}
+.field{display:grid;gap:6px;min-width:0;font-size:14px;font-weight:640}
+.field input,.field select{width:100%;min-width:0;border:1px solid #ccd6e4;color:var(--ink);font-size:16px;font-weight:550;background:white;padding:11px 12px;min-height:46px;border-radius:12px;font-variant-numeric:tabular-nums}
+.field input::placeholder{color:#71839c;font-weight:450;font-size:15px}
+#courseDetail{max-height:none}.sketch{display:block;width:100%;height:110px;background:#f4f7fe;border-radius:14px}
+#formError:empty{display:none}.stepInfo{display:grid;grid-template-columns:28px 1fr;gap:12px}.stepInfo span{display:grid;place-items:center;border-radius:50%;height:28px;font-size:14px;color:var(--blue);background:var(--soft);font-weight:740}
+.stepInfo p,.explain{font-size:14px;color:var(--muted);line-height:1.65}.explain h3{margin-bottom:7px;color:var(--ink);font-size:16px}
+.tableScroll{overflow-x:auto;width:100%;max-width:100%;min-width:0}.scoreTable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}.scoreTable td,.scoreTable th{text-align:right;padding:12px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.scoreTable th:first-child{text-align:left;padding-left:0}.scoreTable thead th{font-weight:640;color:var(--muted);font-size:13px}
+.breakdown{grid-template-columns:minmax(0,1fr)}.emptyLog{min-height:315px;display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:16px}.emptyLog svg{color:var(--blue)}
+@media(min-width:901px){.comparison{grid-template-columns:minmax(0,1.45fr) minmax(375px,1fr)}#plot{align-self:start}.scores{gap:14px}.scores .primary{min-height:50px;font-size:16px}}
+@media(max-width:970px){.header{height:auto;display:grid;grid-template-columns:1fr auto;gap:0 12px;padding-top:10px}#brand{justify-self:start}nav{width:100%;position:static;transform:none;margin:0;grid-row:2;grid-column:1/-1;display:flex;justify-content:space-between;height:48px;gap:12px}nav button{padding:0 2px;font-size:15px}main{margin-top:18px}.sourceBar{margin-bottom:17px}.headerTools{gap:3px}}
+@media(max-width:620px){.intro{gap:8px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}.intro h1{font-size:25px}.intro p{font-size:14px}.intro button{min-height:32px;border:none;background:transparent;color:var(--blue);padding:0 2px}
+.headerTools{gap:2px}.helpBtn,.headFile{font-size:13px;padding:0 9px;min-height:36px}
+#brand span{font-size:9px;padding:4px 6px}.sourceBar{flex-direction:column;gap:5px;align-items:flex-start;padding-bottom:12px;margin-bottom:14px}.sourceBar .row{width:100%}.sourceBar .sm{font-size:12px}.sourceBar strong{font-size:13px}
+.metricRow{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:11px 12px}.metric strong{font-size:18px}.metric span{font-size:12px}
+.scoreLine{gap:20px;padding:11px 0}.scores{gap:13px}.scoreTable th,.scoreTable td{font-size:12px;padding:10px 5px}
+.modalBody{grid-template-columns:minmax(0,1fr)}#choose{font-size:16px}.spread h3{font-size:16px}
+}
+@media(max-width:365px){.helpBtn,.headFile{padding:0 6px}.headerTools{gap:0}#brand span{display:none}nav button{font-size:13px}nav{gap:4px}.scores h2{font-size:18px}}
+</style></head><body><header id="head">
+ <div class="header">
+ <button id="brand" data-act="compare" aria-label="PathPass Lab 위치 비교"><img width="34" height="34" src="data:image/png;base64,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" alt="">PathPass <span>LAB</span></button>
+ <nav aria-label="실험 기능"><button data-act="compare">위치 비교</button><button data-act="space">3D 공간</button><button data-act="route">경로 탐색</button><button data-act="logs">실험 기록</button></nav>
+ <div class="row headerTools"><button class="helpBtn" data-act="help">실험 방법</button><button class="headFile" data-act="open">파일 열기</button></div>
+ </div>
+</header>
+<main id="app"></main>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog><div id="toast" role="status" aria-live="polite"></div>
+<input id="scanInput" type="file" multiple accept=".json,application/json" hidden>
+<noscript>아이폰이나 컴퓨터의 브라우저에서 JavaScript를 켜고 열어 주세요.</noscript>
+<!--PP_NATIVE--><script>
+/* PathPass scan v1: Y up. Route and closure distances are horizontal, in metres. */
+(() => {
+  'use strict';
+  const format = 'pathpass.scan.v1';
+  const check = (ok, why) => { if (!ok) throw new Error(why); };
+  const finite = Number.isFinite;
+  const integer = x => Number.isInteger(x) && x >= 0;
+  const dist = (a,b) => Math.hypot(a[1]-b[1], a[3]-b[3]);
+  function validate(d) {
+    check(d && d.format === format, 'PathPass Lab에서 내보낸 스캔 JSON 파일을 선택해 주세요.');
+    const {points,poses,marks,quality:q,trial,lidar,duration,trialCompleted,interrupted} = d;
+    check([lidar,interrupted,trialCompleted].every(b => typeof b === 'boolean') &&
+      (d.synthetic === undefined || typeof d.synthetic === 'boolean'), '수집 방식이나 실험 상태가 잘못된 파일이에요.');
+    check(Array.isArray(points) && points.length <= 30000, '공간 점 목록이 없거나 30,000개를 넘어요.');
+    check(Array.isArray(poses) && poses.length && poses.length <= 5000, '수집한 위치가 없거나 5,000개를 넘어요.');
+    check(Array.isArray(trial) && trial.length <= 5000, '복귀 기록이 없거나 5,000개를 넘어요.');
+    check(Array.isArray(marks) && marks.length <= poses.length, '지점 목록의 형식이나 개수가 맞지 않아요.');
+    check(finite(duration) && duration>=0 && duration<=200, '수집 시간이 잘못됐어요. 초 단위 기록을 확인해 주세요.');
+    check(q && [q.frames,q.depthFrames,q.limitedFrames].every(integer) &&
+      q.frames<=20000 && q.frames>=poses.length+q.limitedFrames &&
+      q.depthFrames+q.limitedFrames<=q.frames, '수집 횟수와 추적 상태 기록이 맞지 않아요.');
+    check((lidar || q.depthFrames===0) && (!points.length || q.depthFrames>0), '깊이 측정 횟수와 공간 점 기록이 맞지 않아요.');
+    check(!trialCompleted || (trial.length>0 && !interrupted), '복귀 완료 표시와 위치 기록이 일치하지 않아요.');
+    const xyz = (p,j) => finite(p[j]) && finite(p[j+1]) && finite(p[j+2]) &&
+      Math.max(Math.abs(p[j]),Math.abs(p[j+1]),Math.abs(p[j+2]))<=2000;
+    for(const p of points)
+      check(Array.isArray(p) && p.length===3 && xyz(p,0), '공간 점의 좌표를 읽을 수 없어요.');
+    function track(rows, back) {
+      let last=null;
+      const name=back?'복귀':'수집';
+      for(const row of rows){
+        check(Array.isArray(row) && row.length===(back?6:4) && xyz(row,1), name+' 위치의 좌표를 읽을 수 없어요.');
+        const t=row[0];
+        check(finite(t) && t>=0 && t<=(back?320:duration+.001) && (!last || t>last[0]), name+' 기록의 시간 순서나 범위가 맞지 않아요.');
+        if(last) check(dist(row,last)<=12+12*(t-last[0]),name+' 위치가 한 번에 너무 멀리 바뀌었어요. 원본 기록을 확인해 주세요.');
+        if(back) check(finite(row[4]) && Math.abs(row[4])<=2000 && finite(row[5]) &&
+          row[5]>=0 && row[5]<=4000, '복귀 경로와 남은 거리를 읽을 수 없어요.');
+        last=row;
+      }
+    }
+    track(poses,false);
+    track(trial,true);
+    check(Math.abs(duration-poses[poses.length-1][0])<=.01, '마지막 위치의 시각과 수집 시간이 맞지 않아요.');
+    let last=-1;
+    for(const m of marks) {
+      check(m && typeof m.name==='string' && m.name.length<=80 && m.name.trim() &&
+        integer(m.i) && m.i>last && m.i<poses.length,'지점 이름과 경로상의 순서를 확인해 주세요.');
+      last=m.i;
+    }
+    return d;
+  }
+  function stats(d) {
+    const {poses:p,points,quality:q,trial:t}=validate(d);
+    let length=0,gaps=0;
+    for(let i=1;i<p.length;i++){
+      length+=dist(p[i-1],p[i]);
+      if(p[i][0]-p[i-1][0]>1) gaps++;
+    }
+    const errs=t.map(row=>Math.abs(row[4])).sort((a,b)=>a-b);
+    // Linear sample quantiles. A difference from the recorded path is not ground-truth positioning error.
+    function percentile(f){
+      if(!errs.length)return null;
+      const x=f*(errs.length-1),i=Math.floor(x);
+      return errs[i]+(errs[Math.ceil(x)]-errs[i])*(x-i);
+    }
+    let xmin=Infinity,xmax=-Infinity,zmin=Infinity,zmax=-Infinity;
+    for(const [x,,z] of points){
+      xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);
+      zmin=Math.min(zmin,z);zmax=Math.max(zmax,z);
+    }
+    return {
+      length:p.length>1?length:null, straight:p.length>1?dist(p[0],p[p.length-1]):null,
+      depthRate:d.lidar?q.depthFrames/q.frames:null,limitedRate:q.limitedFrames/q.frames,
+      closure:d.trialCompleted&&!d.interrupted&&t.length?dist(p[0],t[t.length-1]):null,
+      p50:percentile(.5),p95:percentile(.95),gaps,
+      spanX:points.length?xmax-xmin:null, spanZ:points.length?zmax-zmin:null
+    };
+  }
+  // A generated corridor, not a survey of any building. Metre units, slight noise and 8 cm voxels.
+  function demo(){
+    let seed=2781;
+    const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+    const round=x=>Math.round(x*1000)/1000;
+    const points=[],keys=new Set();
+    function point(x,y,z){
+      const p=[x,y,z].map(v=>round(v+(rnd()-.5)*.022));
+      const key=p.map(v=>Math.floor(v/.08)).join(',');
+      if(!keys.has(key)){keys.add(key);points.push(p);}
+    }
+    const floor=-1.4,top=1.35;
+    function wall(x,z,u,w,low=floor,high=top){
+      const width=Math.hypot(x-u,z-w);
+      const n=Math.ceil(width/.085);
+      for(let i=0;i<=n;i++){
+        const X=x+(u-x)*i/n,Z=z+(w-z)*i/n;
+        for(let y=low+.08;y<high-.03;y+=.094){
+          if(rnd()>.22)point(X,y,Z);
+        }
+        point(X,low,Z);point(X,high,Z);
+        if(low===floor)point(X,low+.145,Z);
+      }
+    }
+    function outline(path,low,high){
+      for(let i=1;i<path.length;i++)wall(...path[i-1],...path[i],low,high);
+    }
+    // Long leg, two recessed entrances and a corridor turning ninety degrees.
+    outline([[-1,-1.4],[1.6,-1.4],[1.6,-2.65],[3.05,-2.65],[3.05,-1.4],[9.4,-1.4],
+      [9.4,2.7],[10.6,2.7],[10.6,4.25],[9.4,4.25],[9.4,8.6]]);
+    wall(1.6,-1.4,3.05,-1.4,.83,top);
+    wall(9.4,2.7,9.4,4.25,.83,top);
+    outline([[-1,1.4],[3.65,1.4]]);
+    wall(3.65,1.4,4.95,1.4,.85,top);
+    outline([[4.95,1.4],[6.6,1.4],[6.6,5.5]]);
+    wall(6.6,5.5,6.6,6.8,.85,top);
+    wall(6.6,6.8,6.6,8.6);
+    // Square columns and a low bench.
+    for(const [x,z] of [[.35,-1.02],[5.8,-1.02],[8.99,1.94],[8.99,6.15]]){
+      outline([[x-.21,z-.21],[x+.21,z-.21],[x+.21,z+.21],[x-.21,z+.21],[x-.21,z-.21]]);
+    }
+    outline([[6.62,2.58],[7.1,2.58],[7.1,4.5],[6.62,4.5]],floor,-.94);
+    for(let x=6.65;x<=7.1;x+=.095)for(let z=2.58;z<4.5;z+=.088)point(x,-.94,z);
+    for(let x=-.96;x<=10.6;x+=.136)for(let z=-2.65;z<=8.6;z+=.136){
+      if((z>=-1.4&&z<=1.4&&x<=9.4)||(x>=6.6&&x<=9.4&&z>1.4)||
+        (x>=1.6&&x<=3.05&&z< -1.4)||(z>=2.7&&z<=4.25&&x>9.4)){
+          if(rnd()>.29)point(x,floor,z);
+      }
+    }
+    const poses=[],trial=[];
+    // Smooth the corner with a short quarter-circle, preserving straight segments at both ends.
+    const corner=.85,turn=8-corner,arc=Math.PI*corner/2,end=turn+arc+7.5-corner;
+    function loc(s,offset,y){
+      const a=Math.max(0,Math.min(Math.PI/2,(s-turn)/corner));
+      const x=Math.min(s,turn)+(corner-offset)*Math.sin(a);
+      const z=corner-(corner-offset)*Math.cos(a)+Math.max(0,s-turn-arc);
+      return [round(x),round(y),round(z)];
+    }
+    for(let i=0;i<=64;i++){
+      const v=i/64;
+      const offset=(.033*Math.sin(v*28)+.047*Math.sin(v*15))*Math.sin(Math.PI*v);
+      poses.push([i/4,...loc(v*end,offset,.028*Math.sin(i*2.45))]);
+    }
+    let traveled=0;
+    const segments=[];
+    for(let j=1;j<poses.length;j++){
+      const a=poses[j-1],b=poses[j],l=dist(a,b);
+      segments.push([a,b[1]-a[1],b[3]-a[3],l,traveled]);traveled+=l;
+    }
+    for(let i=0;i<=108;i++){
+      const v=i/108;
+      const offset=.33*Math.sin(v*4.05)+.065*Math.sin(v*19)+.016*Math.sin(v*57);
+      const p=loc((1-v)*end,offset,.035*Math.sin(v*92));
+      p[0]=round(p[0]+v*.145);
+      let residual=Infinity,remaining=0;
+      for(const [a,dx,dz,l,start] of segments){
+        const x=p[0]-a[1],z=p[2]-a[3];
+        const f=Math.max(0,Math.min(1,(x*dx+z*dz)/(l*l)));
+        const e=Math.hypot(x-f*dx,z-f*dz);
+        if(e<residual){residual=e;remaining=start+f*l;}
+      }
+      trial.push([round(i/6),...p,round(residual),round(remaining)]);
+    }
+    return {format, synthetic:true, lidar:true, duration:16, points, poses,
+      marks:[{name:'출발',i:0},{name:'모퉁이',i:33},{name:'도착',i:64}],
+      quality:{frames:67,depthFrames:62,limitedFrames:2},trial,trialCompleted:true,interrupted:false};
+  }
+  window.PPM={validate,stats,demo};
+})();
+
+</script>
+<script>
+/* ARKit axes in metres (Y up). Orthographic projection. No synthetic room surfaces. */
+(() => {
+  'use strict';
+  window.mountScene = (canvas, data, onMeasure) => {
+    const ctx = canvas.getContext('2d');
+    const aqua = '#2eefd6', orange = '#ff965c', pale = '#ecf7ff', navy = '#0a1930';
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const finite = (p, k) => p && Number.isFinite(p[k]) && Number.isFinite(p[k+1]) && Number.isFinite(p[k+2]);
+    const cloud = (data.points || []).filter(p => finite(p, 0));
+    const poses = (data.poses || []).map(p => finite(p, 1) ? [p[1], p[2], p[3]] : null);
+    const path = poses.filter(Boolean);
+    const trial = (data.trial || []).filter(p => finite(p, 1)).map(p => [p[1], p[2], p[3]]);
+    const marks = (data.marks || []).map((m,i) => ({p:poses[m.i],id:i+1})).filter(m => m.p);
+    const ends = path.length ? [path[0],path[path.length-1]] : [];
+    const min = [Infinity,Infinity,Infinity], max = [-Infinity,-Infinity,-Infinity];
+    for(const list of [cloud,path,trial]) for(const p of list) for(let i=0; i<3; i++){
+      if(p[i]<min[i]) min[i]=p[i];
+      if(p[i]>max[i]) max[i]=p[i];
+    }
+    const empty = !Number.isFinite(min[0]);
+    if(empty){ min.fill(-.5); max.fill(.5); }
+    const [cx,cy,cz] = min.map((v,i) => (v+max[i])/2);
+    const floor = min[1], rise = Math.max(max[1]-floor, .35);
+    // Use the first straight stretch rather than the diagonal across an L-shaped room.
+    let axis=0, longest=.001;
+    for(const p of path){
+      const dx=p[0]-path[0][0], dz=p[2]-path[0][2], span=dx*dx+dz*dz;
+      if(span>longest){ axis=Math.atan2(dz,dx); longest=span; }
+      if(longest>=2.25)break;
+    }
+    const firstAngle=axis+.56, firstTilt=.68;
+    let yaw=firstAngle, tilt=firstTilt, plan=false, magnify=1, shiftX=0, shiftY=0;
+    let w=1, h=1, scale=1, ox=0, oy=0, ca=1, sa=0, st=1, ct=0, dirty=true;
+    let frame=0, dead=false, warning=0, miss=false, selected=[], clickTargets=[];
+    const pointers = new Map(), disposers=[];
+    const style=canvas.style;
+    const oldStyles=[style.touchAction,style.userSelect,style.cursor];
+    style.touchAction='none'; style.userSelect='none'; style.cursor='grab';
+    const px = new Float32Array(cloud.length), py=new Float32Array(cloud.length);
+    const tone = new Uint8Array(cloud.length), bins=Array.from({length:16},()=>[]);
+    const shades=bins.map((_,i)=>{
+      const t=i/15;
+      return 'rgba('+Math.round(60+118*t)+','+Math.round(128+100*t)+','+Math.round(212+43*t)+','+(.26+t*.58)+')';
+    });
+    // Cache the projection for pan, zoom, measurements and resizes.
+    let left, right, top, bottom;
+    function project(){
+      ca=Math.cos(yaw); sa=Math.sin(yaw);
+      st=plan?1:Math.sin(tilt); ct=plan?0:Math.cos(tilt);
+      left=top=Infinity; right=bottom=-Infinity;
+      const span=Math.max(1,Math.hypot(max[0]-min[0],max[2]-min[2]));
+      for(const list of [cloud,path,trial]) for(let i=0;i<list.length;i++){
+        const p=list[i], dx=p[0]-cx, dy=p[1]-cy, dz=p[2]-cz;
+        const across=dx*ca+dz*sa, away=dz*ca-dx*sa, down=away*st-dy*ct;
+        if(across<left) left=across;
+        if(across>right) right=across;
+        if(down<top) top=down;
+        if(down>bottom) bottom=down;
+        if(list===cloud){
+          px[i]=across; py[i]=down;
+          const level=(p[1]-floor)/rise;
+          tone[i]=clamp(Math.round(3+level*9+(3*ct*away/span)+(level>.15?1.5:0)),0,15);
+        }
+      }
+      dirty=false;
+    }
+    function camera(){
+      if(dirty) project();
+      const margin=Math.min(42,w*.085,h*.115);
+      const fit=Math.min((w-margin*2)/Math.max(1.45,right-left),(h-margin*2-12)/Math.max(1.45,bottom-top));
+      scale=Math.max(.01,fit*magnify);
+      const spanX=(right-left)*scale/2,spanY=(bottom-top)*scale/2;
+      const mx=Math.max(0,spanX+w*.33),my=Math.max(0,spanY+h*.32);
+      shiftX=clamp(shiftX,-mx,mx);
+      shiftY=clamp(shiftY,-my,my);
+      ox=w/2+shiftX-(left+right)*scale/2;
+      oy=h/2-6+shiftY-(top+bottom)*scale/2;
+    }
+    function at(p){
+      const x=p[0]-cx,z=p[2]-cz;
+      return [ox+(x*ca+z*sa)*scale,oy+((z*ca-x*sa)*st-(p[1]-cy)*ct)*scale];
+    }
+    function line(a,b){
+      ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+    }
+    function dot(a,r,fill,stroke,weight=1.5){
+      ctx.beginPath(); ctx.arc(a[0],a[1],r,0,2*Math.PI);
+      ctx.fillStyle=fill; ctx.fill();
+      if(stroke){ctx.strokeStyle=stroke; ctx.lineWidth=weight;ctx.stroke();}
+    }
+    function pill(x,y,width,height,fill){
+      const r=height/2;
+      ctx.beginPath();ctx.moveTo(x+r,y);
+      ctx.arc(x+width-r,y+r,r,-Math.PI/2,Math.PI/2);
+      ctx.arc(x+r,y+r,r,Math.PI/2,Math.PI*1.5);
+      ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+    }
+    function text(str,x,y,color,size=11){
+      ctx.font='650 '+size+'px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(str,x,y+.5);
+    }
+    function grid(){
+      // The grid is a scale reference at the lowest sample, not an identified floor.
+      const d=Math.hypot(w,h)/scale, step=scale<3?Math.ceil(15/scale):scale<10?5:1;
+      const u=(w/2-ox)/scale,v=((h/2-oy)/scale+(floor-cy)*ct)/st;
+      const midX=cx+u*ca-v*sa,midZ=cz+u*sa+v*ca;
+      const extent=d/st;
+      const x0=midX-extent, x1=midX+extent, z0=midZ-extent, z1=midZ+extent;
+      ctx.lineWidth=.8;
+      for(let axisIndex=0;axisIndex<2;axisIndex++){
+        const start=Math.floor((axisIndex?z0:x0)/step), stop=Math.ceil((axisIndex?z1:x1)/step);
+        for(let i=start;i<=stop && i<start+800;i++){
+          const n=i*step;
+          ctx.strokeStyle=i%5===0?'rgba(128,188,238,.14)':'rgba(128,188,238,.077)';
+          if(axisIndex) line(at([x0,floor,n]),at([x1,floor,n]));
+          else line(at([n,floor,z0]),at([n,floor,z1]));
+        }
+      }
+    }
+    function points(){
+      // Drop duplicate subpixel hits at high density. Retain all samples for picking.
+      const side=clamp(Math.sqrt(w*h/Math.max(1,cloud.length))*.48,.92,1.92);
+      const unit=clamp(side*.75,.85,1.45),cols=Math.ceil(w/unit);
+      const occupied=new Uint8Array(cols*Math.ceil(h/unit));
+      for(const b of bins)b.length=0;
+      for(let i=0;i<cloud.length;i++){
+        const x=ox+px[i]*scale,y=oy+py[i]*scale;
+        if(x<0||x>=w||y<0||y>=h)continue;
+        const key=(x/unit|0)+(y/unit|0)*cols,t= tone[i];
+        if(occupied[key]>t) continue;
+        occupied[key]=t+1; bins[t].push(i);
+      }
+      for(let t=0;t<bins.length;t++){
+        const size=side*(.88+t*.021)*Math.min(1.35,Math.pow(magnify,.23));
+        ctx.fillStyle=shades[t];
+        for(const i of bins[t])ctx.fillRect(ox+px[i]*scale-size/2,oy+py[i]*scale-size/2,size,size);
+      }
+    }
+    function strokePath(samples,color,returning){
+      if(samples.length<2)return;
+      ctx.beginPath();
+      const start=at(samples[0]);ctx.moveTo(start[0],start[1]);
+      for(let i=1;i<samples.length;i++){ const p=at(samples[i]); ctx.lineTo(p[0],p[1]); }
+      if(returning)ctx.setLineDash([6,6]);
+      ctx.lineWidth=returning?4.6:6;
+      ctx.strokeStyle='rgba(3,16,34,.82)';ctx.stroke();
+      ctx.lineWidth=returning?2.7:3.2;ctx.strokeStyle=color;ctx.stroke();ctx.setLineDash([]);
+    }
+    const inside=(p,pad)=>p[0]>=pad&&p[1]>=pad&&p[0]<=w-pad&&p[1]<=h-pad;
+    function checkpoints(){
+      clickTargets=[];
+      if(!ends.length)return;
+      const start=at(ends[0]),finish=at(ends[1]);
+      const near=Math.hypot(start[0]-finish[0],start[1]-finish[1])<16;
+      const labels=[];
+      for(let k=0;k<2;k++){
+        if(k===1 && (near||path.length===1))continue;
+        const p=k?finish:start;
+        if(!inside(p,5))continue;
+        const color=k?pale:aqua;
+        const caption=!k&&near&&path.length>1?'출발 · 도착':k?'도착':'출발';
+        const width=caption.length>3?76:41;
+        const anchorX=clamp(p[0],width/2+4,w-width/2-4);
+        const direction=k?(p[1]>32?-1:1):(p[1]<h-64?1:-1);
+        const anchorY=p[1]+direction*21;
+        labels.push({p,color,caption,width,x:anchorX,y:anchorY});
+        clickTargets.push({p:ends[k],x:p[0],y:p[1],r:13});
+      }
+      const used=[];
+      for(const m of marks){
+        if(m.p===ends[0]||m.p===ends[1])continue;
+        const p=at(m.p),x=p[0],y=p[1];
+        if(!inside(p,12)||used.some(a=>Math.hypot(a[0]-x,a[1]-y)<23))continue;
+        if(labels.some(a=>Math.hypot(a.p[0]-x,a.p[1]-y)<20 || (Math.abs(x-a.x)<a.width/2+10&&Math.abs(y-a.y)<20)))continue;
+        dot(p,9.5,navy,aqua,1.55); text(String(m.id),x,y,pale,m.id>99?8:10.5);
+        used.push(p); clickTargets.push({p:m.p,x,y,r:13});
+      }
+      for(const l of labels){
+        dot(l.p,6.2,navy,l.color,2.1);dot(l.p,2.7,l.color);
+        pill(l.x-l.width/2,l.y-10,l.width,20,'rgba(4,19,39,.93)');
+        text(l.caption,l.x,l.y,l.color,11);
+      }
+      if(trial.length) {
+        const p=at(trial[trial.length-1]);
+        if(inside(p,4))dot(p,3.8,orange,navy,1.1);
+      }
+    }
+    function ruler(){
+      const target=54/scale, mult=Math.pow(10,Math.floor(Math.log10(target)));
+      const n=(target/mult>=5?5:target/mult>=2?2:1)*mult, len=n*scale;
+      const label=n>=1?Math.round(n)+' m':Math.round(n*100)+' cm';
+      pill(9,h-29,62+len,22,'rgba(6,20,40,.86)');
+      ctx.lineWidth=1;ctx.strokeStyle='#afcce4';
+      line([20,h-17],[20+len,h-17]);
+      line([20,h-20],[20,h-15]);line([20+len,h-20],[20+len,h-15]);
+      text(label,40+len,h-18,'#c3d8eb',10);
+    }
+    function measure(){
+      if(!plan)return;
+      const gold='#ffdc78';
+      if(selected.length===2){
+        const [a,b]=selected.map(at);
+        ctx.lineWidth=1.7;ctx.strokeStyle=gold;ctx.setLineDash([4,3]);line(a,b);ctx.setLineDash([]);
+        const n=distance().toFixed(2)+' m';
+        const x=clamp((a[0]+b[0])/2,42,w-42), y=clamp((a[1]+b[1])/2-19,17,h-20);
+        pill(x-36,y-11,72,22,gold);text(n,x,y,navy,12);
+      }
+      for(const p of selected){
+        const a=at(p);dot(a,7,navy,gold,2);dot(a,3,gold);
+      }
+      if(miss){pill(w/2-86,9,172,27,navy);text('점이나 경로를 눌러 주세요',w/2,22,pale,12);}
+    }
+    function distance(){
+      return Math.hypot(selected[0][0]-selected[1][0],selected[0][2]-selected[1][2]);
+    }
+    function selectAt(x,y){
+      camera();
+      let best=16, match;
+      for(const target of clickTargets){
+        const d=Math.hypot(x-target.x,y-target.y);
+        if(d<=target.r&&d<best){best=d;match=target.p;}
+      }
+      if(!match){
+        for(const list of [cloud,path,trial]) for(let i=0;i<list.length;i++){
+          const p=list[i],u=list===cloud?ox+px[i]*scale:at(p)[0],v=list===cloud?oy+py[i]*scale:at(p)[1];
+          const d=(x-u)*(x-u)+(y-v)*(y-v);
+          if(d<best*best){match=p;best=Math.sqrt(d);}
+        }
+      }
+      clearTimeout(warning);
+      miss=!match;
+      if(miss) warning=setTimeout(()=>{miss=false;invalidate();},1250);
+      else{
+        if(selected.length===2)selected=[];
+        selected.push(match);
+        if(selected.length===2 && typeof onMeasure==='function')onMeasure(distance());
+      }
+      invalidate();
+    }
+    function draw(){
+      frame=0;
+      if(dead||w<40||h<40)return;
+      ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+      const glow=ctx.createRadialGradient(w*.53,h*.44,0,w*.53,h*.44,Math.hypot(w,h)*.56);
+      glow.addColorStop(0,'#142d49');glow.addColorStop(1,navy);
+      ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+      if(empty){text('표시할 좌표가 없어요',w/2,h/2,pale,13);return;}
+      camera();
+      ctx.lineJoin=ctx.lineCap='round';
+      grid();points();strokePath(path,aqua,false);strokePath(trial,orange,true);
+      checkpoints();ruler();measure();
+    }
+    function invalidate(){ if(!dead&&!frame)frame=requestAnimationFrame(draw); }
+    function resize(){
+      if(dead)return;
+      const rect=canvas.getBoundingClientRect();
+      if(!rect.width||!rect.height)return;
+      const ratio=clamp(window.devicePixelRatio||1,1,2.5);
+      w=rect.width;h=rect.height;
+      const width=Math.round(w*ratio),height=Math.round(h*ratio);
+      if(canvas.width!==width)canvas.width=width;
+      if(canvas.height!==height)canvas.height=height;
+      invalidate();
+    }
+    function zoom(factor,x=w/2,y=h/2-6){
+      if(!Number.isFinite(factor)||factor<=0)return;
+      const n=clamp(magnify*factor,.6,12), k=n/magnify;
+      shiftX=(shiftX+w/2-x)*k+x-w/2;
+      shiftY=(shiftY+h/2-6-y)*k+y-h/2+6;
+      magnify=n;invalidate();
+    }
+    const watch=(el,event,fn,opts)=>{el.addEventListener(event,fn,opts);disposers.push(()=>el.removeEventListener(event,fn,opts));};
+    function local(e){
+      const r=canvas.getBoundingClientRect();
+      return [e.clientX-r.left,e.clientY-r.top];
+    }
+    watch(canvas,'pointerdown',e=>{
+      if(e.button!==0 || pointers.size>=2)return;
+      const [x,y]=local(e);
+      pointers.set(e.pointerId,{x,y,sx:x,sy:y,tap:true});
+      if(pointers.size===2)for(const p of pointers.values())p.tap=false;
+      try{canvas.setPointerCapture(e.pointerId);}catch{}
+      style.cursor='grabbing';
+    });
+    watch(canvas,'pointermove',e=>{
+      const p=pointers.get(e.pointerId);if(!p)return;
+      const [x,y]=local(e);
+      if(p.tap&&Math.hypot(x-p.sx,y-p.sy)<4)return;
+      p.tap=false;
+      const dx=x-p.x,dy=y-p.y;
+      if(pointers.size===2){
+        const other=Array.from(pointers.values()).find(v=>v!==p);
+        const before=Math.hypot(p.x-other.x,p.y-other.y);
+        const after=Math.hypot(x-other.x,y-other.y);
+        if(before>3&&after>3)zoom(after/before,(p.x+other.x)/2,(p.y+other.y)/2);
+        shiftX+=dx/2;shiftY+=dy/2;
+      }else if(plan||e.shiftKey){shiftX+=dx;shiftY+=dy;}
+      else{yaw+=dx*.009;tilt=clamp(tilt+dy*.007,.15,1.52);dirty=true;}
+      p.x=x;p.y=y;invalidate();
+    });
+    function finish(e){
+      const p=pointers.get(e.pointerId);if(!p)return;
+      pointers.delete(e.pointerId);
+      if(!pointers.size)style.cursor=plan?'crosshair':'grab';
+      if(e.type==='pointerup'&&plan&&p.tap&&!empty)selectAt(p.x,p.y);
+    }
+    for(const ev of ['pointerup','pointercancel','lostpointercapture'])watch(canvas,ev,finish);
+    watch(canvas,'wheel',e=>{
+      e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-130,130)*.0026),...local(e));
+    },{passive:false});
+    const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
+    observer?.observe(canvas);watch(window,'resize',resize);resize();
+    function change(view){
+      plan=view;selected=[];miss=false;clearTimeout(warning);
+      shiftX=shiftY=0;magnify=1;dirty=true;
+      style.cursor=plan?'crosshair':'grab';invalidate();
+      return plan;
+    }
+    return {
+      togglePlan(){return change(!plan);},
+      reset(){yaw=firstAngle;tilt=firstTilt;return change(false);},
+      zoom(factor){zoom(factor);},
+      destroy(){
+        dead=true;observer?.disconnect();cancelAnimationFrame(frame);clearTimeout(warning);
+        for(const dispose of disposers)dispose();
+        for(const key of pointers.keys())try{canvas.releasePointerCapture(key);}catch{}
+        pointers.clear();[style.touchAction,style.userSelect,style.cursor]=oldStyles;
+      }
+    };
+  };
+})();
+
+</script>
+<script>
+/**
+ * PathPass Lab. Replay one RETURN session in horizontal metres.
+ * Input positions and headings only. No checkpoints, annotated answers, GPS,
+ * times of user button presses, arrival estimates or outbound mark names are
+ * used to guide any estimate. Return timestamps are used for synchronization.
+ *
+ * Origin: first return pose. The independently recorded outbound polyline is
+ * translated so that its very last point is also (0,0). Face the first outbound
+ * leg during calibration. A phone held sideways changes measured heading.
+ * Bearing ψ = atan2(worldForward.x, -worldForward.z) in radians.
+ *
+ * Defaults {stride: recorded, particles:256, mapSigma:0.65 (m), seed:42}.
+ * Noise values are experimental hypotheses, NOT calibrated device accuracy.
+ * Both odometries can share inertial noise. Treat scores as within-session
+ * comparisons, not statistically independent sensor confidence estimates.
+ */
+(() => {
+  'use strict';
+  const ok = (condition, message) => { if (!condition) throw Error(message); };
+  const finite = Number.isFinite;
+  const between = (v, a, b) => finite(v) && v >= a && v <= b;
+  const count = v => Number.isSafeInteger(v) && v >= 0;
+  const bearing = v => between(v,-32*Math.PI,32*Math.PI);
+  const names = ['vio','pdr','fusion','pf'];
+  const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+  const sq = x=>x*x;
+  const gap = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const length = p=>p.reduce((s,q,i)=>s+(i?gap(p[i-1],q):0),0);
+
+  // Extension-only validator. PPM.validate handles the v1 base schema.
+  function validate(d) {
+    ok(d && typeof d==='object' && Array.isArray(d.trial),'복귀 기록을 확인하세요.');
+    if(d.returnMarks!=null) {
+      ok(Array.isArray(d.returnMarks) && d.returnMarks.length<=d.trial.length,'복귀 지점 개수가 맞지 않아요.');
+      let last=-1;
+      for(const m of d.returnMarks) {
+        ok(m && typeof m.name==='string' && m.name.trim() && m.name.length<=80 &&
+          count(m.i) && m.i>last && m.i<d.trial.length,'복귀 지점의 이름과 기록 순서를 확인하세요.');
+        last=m.i;
+      }
+    }
+    const m=d.motion;
+    if(m==null)return d;
+    ok(typeof m==='object' && ['ok','limited','unavailable','denied','unaligned'].includes(m.status),
+       '동작 센서의 수집 상태를 확인하세요.');
+    ok([m.samples,m.gaps,m.rejected].every(count),'동작 센서의 표본 수가 올바르지 않아요.');
+    ok(between(m.stride,.25,1.4),'기록한 한 걸음 길이가 0.25~1.40 m 범위를 벗어나요.');
+    ok(m.trialStart==null || (finite(m.trialStart) && m.trialStart>=0 &&
+      m.trialStart+.01>=(d.duration??0)), '복귀 시작 시각이 올바르지 않아요.');
+    ok(m.initialHeading==null || bearing(m.initialHeading),'처음 바라본 방향을 확인하세요.');
+    ok(Array.isArray(m.steps) && m.steps.length<=8000,'걸음 기록을 확인하세요. 최대 8,000걸음까지 열 수 있어요.');
+    let t=-1;
+    for(const row of m.steps) {
+      ok(Array.isArray(row) && row.length===2 && finite(row[0]) && row[0]>=0 && row[0]>t &&
+         bearing(row[1]),'걸음마다 시간 순서와 방향 값이 맞는지 확인하세요.');
+      t=row[0];
+    }
+    if(m.calibrationSteps!=null || m.calibrationMeters!=null) {
+      ok(count(m.calibrationSteps) && m.calibrationSteps>0 && finite(m.calibrationMeters) &&
+        m.calibrationMeters>0,'보폭을 잰 거리와 걸음 수가 맞지 않아요.');
+    }
+    return d;
+  }
+
+  // Exact Euclidean distance to finite segments. Axis-aligned bounding
+  // volumes prune long prior traces; no target, point count or length prior.
+  function segmentIndex(map) {
+    const segments=[];
+    for(let i=1;i<map.length;i++){
+      const [x,y]=map[i-1], [u,v]=map[i], a=u-x,b=v-y;
+      if(a*a+b*b<1e-12)continue;
+      segments.push({x,y,a,b,inv:1/(a*a+b*b),cx:x+u,cy:y+v});
+    }
+    if(!segments.length)return null;
+    function build(items) {
+      const n={x:Infinity,y:Infinity,u:-Infinity,v:-Infinity};
+      for(const s of items) {
+        n.x=Math.min(n.x,s.x,s.x+s.a);n.u=Math.max(n.u,s.x,s.x+s.a);
+        n.y=Math.min(n.y,s.y,s.y+s.b);n.v=Math.max(n.v,s.y,s.y+s.b);
+      }
+      if(items.length<=6)n.items=items;
+      else {
+        const key=n.u-n.x>n.v-n.y?'cx':'cy';
+        items.sort((a,b)=>a[key]-b[key]);
+        const mid=items.length>>1;
+        n.left=build(items.slice(0,mid)); n.right=build(items.slice(mid));
+      }
+      return n;
+    }
+    const root=build(segments);
+    function minSq(node,x,y) {
+      return sq(Math.max(0,node.x-x,x-node.u))+sq(Math.max(0,node.y-y,y-node.v));
+    }
+    function closest(node,x,y,best) {
+      if(node.items) {
+        for(const s of node.items) {
+          const dx=x-s.x,dy=y-s.y;
+          const t=clamp((dx*s.a+dy*s.b)*s.inv,0,1);
+          best=Math.min(best,sq(dx-t*s.a)+sq(dy-t*s.b));
+        }
+        return best;
+      }
+      const a=node.left,b=node.right, m=minSq(a,x,y),n=minSq(b,x,y);
+      if(m<n) {
+        if(m<best)best=closest(a,x,y,best);
+        if(n<best)best=closest(b,x,y,best);
+      } else {
+        if(n<best)best=closest(b,x,y,best);
+        if(m<best)best=closest(a,x,y,best);
+      }
+      return best;
+    }
+    return (x,y)=>closest(root,x,y,Infinity);
+  }
+
+  function randomSource(seed){
+    // Reproducible fixed-seed simulation for apples-to-apples reruns.
+    let state=seed>>>0, spare=null;
+    function uniform(){
+      state=(Math.imul(1664525,state)+1013904223)>>>0;
+      return (state+.5)/4294967296;
+    }
+    function normal(){
+      if(spare!==null){ const n=spare;spare=null;return n; }
+      const scale=Math.sqrt(-2*Math.log(uniform())), a=uniform()*2*Math.PI;
+      spare=scale*Math.sin(a);return scale*Math.cos(a);
+    }
+    return {uniform,normal};
+  }
+  function particleFilter(n,seed,mapSigma,mapDistance,stride) {
+    const {uniform,normal}=randomSource(seed);
+    // State: right, forward, individual relative stride and yaw errors, mass.
+    let particles=Array.from({length:n},()=>({
+      x:0,y:0, scale:clamp(1+normal()*.07,.65,1.35),
+      yaw:normal()*.08, w:1/n
+    }));
+    let essSum=0, updates=0, resamples=0;
+    function step(angle) {
+      for(const p of particles) {
+        p.scale=clamp(p.scale+.009*normal(),.65,1.35);
+        p.yaw=clamp(p.yaw+.012*normal(),-.60,.60);
+        const distance=stride*clamp(p.scale+.08*normal(),.35,1.65);
+        const heading=angle+p.yaw+.09*normal();
+        p.x+=distance*Math.sin(heading); p.y+=distance*Math.cos(heading);
+      }
+    }
+    function observe([x,y],dt,variance,steps) {
+      let total=0;
+      // Time-scaled process noise accounts for stance/missed steps. The
+      // Student-like observation and broad map tail avoid hard wall snapping.
+      const jitter=.095*Math.sqrt(Math.min(4,dt));
+      const gain=Math.min(1,dt/.5);
+      for(const p of particles) {
+        p.x+=normal()*jitter;p.y+=normal()*jitter;
+        const r2=sq(p.x-x)+sq(p.y-y);
+        const sensorLog=-2.5*Math.log1p(r2/(3*variance));
+        // One soft corridor constraint per motion update. Do not repeatedly
+        // reinforce a corridor just because the user stops to read a sign.
+        const mapLog=steps ? Math.log(.035+.965*Math.exp(-.5*mapDistance(p.x,p.y)/sq(mapSigma))) : 0;
+        p.w*=Math.exp(gain*sensorLog+mapLog);
+        total+=p.w;
+      }
+      ok(total>0 && finite(total),'입자 가중치를 계산할 수 없어요. 입력 좌표를 확인하세요.');
+      let sx=0,sy=0,sumSquares=0;
+      for(const p of particles) {
+        p.w/=total;
+        sx+=p.x*p.w;sy+=p.y*p.w;sumSquares+=p.w*p.w;
+      }
+      // Report weighted posterior mean before low-variance systematic resampling.
+      const ess=clamp(1/sumSquares,1,n);
+      essSum+=ess;updates++;
+      if(ess<.55*n) {
+        const next=[];
+        let j=0,sum=particles[0].w;
+        const offset=uniform();
+        for(let k=0;k<n;k++) {
+          const u=(offset+k)/n;
+          while(sum<u && j<n-1)sum+=particles[++j].w;
+          next.push({...particles[j],w:1/n});
+        }
+        particles=next;resamples++;
+      }
+      return [sx,sy];
+    }
+    return {step,observe,stats:()=>({ess:updates?essSum/updates:null,resamples})};
+  }
+
+  function run(d,options={}){
+    if(window.PPM?.validate)window.PPM.validate(d);
+    validate(d);
+    const {motion:m,trial}=d;
+    const {stride=m?.stride,particles=256,mapSigma=.65,seed=42}=options;
+    ok(stride==null||between(stride,.25,1.4),'한 걸음 길이는 0.25~1.40 m로 입력하세요.');
+    ok(Number.isInteger(particles)&&between(particles,32,1024),'입자 수는 32~1,024 사이의 정수로 입력하세요.');
+    ok(between(mapSigma,.05,10),'지도 허용 폭은 0.05~10 m로 입력하세요.');
+    ok(Number.isInteger(seed)&&between(seed,0,4294967295),'난수 시드는 0~4294967295 사이의 정수로 입력하세요.');
+    const heading=m?.initialHeading??0, c=Math.cos(heading),s=Math.sin(heading);
+    const shifted=(a,origin)=>{const dx=a[1]-origin[1],dz=a[3]-origin[3];return [c*dx+s*dz,s*dx-c*dz]};
+    const map=d.poses.map(p=>shifted(p,d.poses.at(-1)));
+    const times=trial.map(v=>v[0]),warnings=[];
+    const tracks={vio:null,pdr:null,fusion:null,pf:null};
+    const result={tracks,map,times,warnings,stepCount:0,ess:null,resamples:0,particles,stride:stride??null};
+    if(d.interrupted)warnings.push('추적이 중단된 기록이에요. 완료한 복귀와 구분하세요.');
+    if(!trial.length){warnings.push('복귀 위치가 없어요. 수집 직후 같은 세션에서 복귀 시험을 진행하세요.');return result}
+    tracks.vio=trial.map(p=>shifted(p,trial[0]));
+    if(!d.trialCompleted)warnings.push('실제 출발점 도착을 확인하지 않았어요. 마지막 위치를 도착 지점으로 채점하지 마세요.');
+    const holes=times.slice(1).filter((t,j)=>t-times[j]>1).length;
+    if(holes)warnings.push('복귀 위치가 1초 넘게 빈 구간이 '+holes+'곳 있어요. 구간 안의 궤적은 확인할 수 없어요.');
+    if(m?.initialHeading==null)warnings.push('시작 방향이 없어 아이폰의 초기 공간 좌표축으로 VIO만 표시해요. 실측 축과의 비교는 보류하세요.');
+    if(!m){warnings.push('동작 센서 기록이 없는 파일이에요. 걸음 기반 분석은 새 수집 파일에서 가능해요.');return result}
+    if(m.status==='denied'||m.status==='unavailable'||m.status==='unaligned'){
+      warnings.push(({denied:'동작 센서 권한을 확인하세요.',unavailable:'동작 센서 기록을 사용할 수 없어요.',unaligned:'시작 방향을 맞추지 못했어요.'})[m.status]+' 걸음 기반 비교를 제외했어요.');
+      return result;
+    }
+    if(m.initialHeading==null)return result;
+    if(m.status==='limited'||m.gaps>0)warnings.push('동작 센서가 불안정했어요. 걸음 누락과 방향 오차 가능성이 있어요.');
+    if(!m.samples||m.trialStart==null||stride==null){warnings.push('동작 표본, 복귀 시작 시각 또는 한 걸음 길이가 누락돼 VIO만 표시해요.');return result}
+    const t0=m.trialStart;
+    const steps=m.steps.filter(([t])=> t>t0+times[0]+1e-7 && t<=t0+times.at(-1)+1e-7);
+    result.stepCount=steps.length;
+    if(!steps.length){warnings.push('복귀 구간에 잡힌 걸음이 없어요. 걸음 기반 결과를 표시하지 않아요.');return result}
+    if(!m.calibrationSteps && options.stride==null)warnings.push('한 걸음 길이는 기기 설정값이에요. 별도 구간에서 잰 값으로 비교하세요.');
+    // Both tracks use the same start. PDR gets no observation correction.
+    // Fusion is a scalar isotropic linear filter with stride predictions,
+    // position observations, and a slowly increasing VIO drift allowance.
+    tracks.pdr=[[0,0]];tracks.fusion=[[0,0]];
+    const prior=length(map)>=1.5 ? segmentIndex(map) : null;
+    let pf=null;
+    if(prior) {
+      pf=particleFilter(particles,seed,mapSigma,prior,stride);tracks.pf=[[0,0]];
+    } else warnings.push('수집 경로가 1.5 m 미만이어서 지도 기반 입자 필터를 생략했어요.');
+    let px=0,py=0,fx=0,fy=0,k=0,variance=0;
+    for(let i=1;i<trial.length;i++){
+      const dt=times[i]-times[i-1],oldK=k;
+      while(k<steps.length&&steps[k][0]<=t0+times[i]+1e-7){
+        const a=steps[k++][1]-heading;
+        const dx=stride*Math.sin(a),dy=stride*Math.cos(a);
+        px+=dx;py+=dy;fx+=dx;fy+=dy;pf?.step(a);
+      }
+      tracks.pdr.push([px,py]);
+      const count=k-oldK;
+      variance+=sq(.11)*dt+count*sq(.19*stride);
+      const obsVariance=sq(.28+Math.min(1.2,.009*(times[i]-times[0])+.006*stride*k));
+      const gain=variance/(variance+obsVariance/Math.min(1,dt/.5));
+      const vio=tracks.vio[i];
+      fx+=gain*(vio[0]-fx);fy+=gain*(vio[1]-fy);variance*=1-gain;
+      tracks.fusion.push([fx,fy]);
+      if(pf)tracks.pf.push(pf.observe(vio,dt,obsVariance,count));
+    }
+    return pf?Object.assign(result,pf.stats()):result;
+  }
+
+  /** Hold-out scoring only. No alignment, fitting or sensor tuning here. */
+  function score(result,groundTruth=[]){
+    const {tracks,times}=result;
+    ok(Array.isArray(groundTruth) && groundTruth.length<=times.length,'실측 지점 목록을 확인하세요.');
+    const seen=new Set();
+    for(const q of groundTruth){
+      ok(q && count(q.i) && q.i>0 && q.i<times.length && !seen.has(q.i),
+        '복귀 시작점을 제외한 서로 다른 위치를 선택하세요.');
+      ok(between(q.right,-10000,10000)&&between(q.forward,-10000,10000),'실측 좌표를 미터 단위 숫자로 입력하세요.');
+      seen.add(q.i);
+    }
+    return Object.fromEntries(names.map(key=>{
+      const p=tracks[key];
+      if(!p)return [key,null];
+      const errors=groundTruth.map(q=>gap(p[q.i],[q.right,q.forward]));
+      const n=errors.length;
+      return [key,{
+        errors,rmse:n?Math.sqrt(errors.reduce((s,e)=>s+e*e,0)/n):null,
+        mae:n?errors.reduce((s,e)=>s+e,0)/n:null,max:n?Math.max(...errors):null,
+        length:key==='pdr'?result.stepCount*result.stride:length(p)
+      }];
+    }));
+  }
+  window.PPBench={validate,run,score};
+})();
+
+</script>
+<script>
+/* Walked, bidirectional, same-floor routes. All costs are measured in horizontal metres. */
+(() => {
+  'use strict';
+  const fixtures = new WeakSet();
+  function demo(){
+    const poses=[],marks=[],corners=[[0,4],[3,4],[9,4],[9,0],[3,0],[3,4]];
+    corners.forEach(([x,z],i)=>{
+      if(!i) poses.push([0,x,0,z]);
+      else {
+        const [a,b]=corners[i-1], n=4*Math.hypot(x-a,z-b);
+        for(let k=1;k<=n;k++) poses.push([poses.length/4,a+(x-a)*k/n,0,b+(z-b)*k/n]);
+      }
+      marks.push({i:poses.length-1,name:['입구','갈림길','목적지','모퉁이 1','모퉁이 2','갈림길 재방문'][i]});
+    });
+    const data={format:'pathpass.scan.v1',synthetic:true,lidar:false,poses,marks,
+      duration:poses.at(-1)[0],points:[],trial:[],trialCompleted:false,interrupted:false,
+      quality:{frames:poses.length,limitedFrames:0,depthFrames:0}};
+    // Only this hand-authored fixture has a known repeated junction. Imported files never do.
+    fixtures.add(data);
+    return data;
+  }
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+  function build(d,joins=[]){
+    const positions=d.poses.map(([t,x,y,z])=>({t,x,y,z}));
+    const marks=d.marks.slice();
+    if(!marks.length||marks[0].i>0) marks.unshift({i:0,name:'첫 위치'});
+    if(marks.at(-1).i!==positions.length-1) marks.push({i:positions.length-1,name:'마지막 위치'});
+    const stops=marks.map(({name,i},id)=>({id:id+1,name,i,...positions[i]}));
+    const canonical=new Map(stops.map(p=>[p.id,p.id]));
+    for(const [a,b] of joins){
+      const k=canonical.get(a),l=canonical.get(b);
+      if(!k||!l||k===l) throw Error('서로 다른 두 지점을 선택하세요.');
+      const left=stops.filter(p=>canonical.get(p.id)===k),right=stops.filter(p=>canonical.get(p.id)===l);
+      for(const p of left)for(const q of right){
+        if(distance(p,q)>1.5||Math.abs(p.y-q.y)>.75)throw Error('두 기록이 너무 멀어요. 수평 1.5 m, 높이 차이 0.75 m 안에서만 묶을 수 있어요.');
+      }
+      for(const p of [...left,...right]) canonical.set(p.id,Math.min(k,l));
+    }
+    const nodes=stops.filter(p=>canonical.get(p.id)===p.id), lookup=new Map(nodes.map(n=>[n.id,n]));
+    const edges=[],rejected=[],adj=new Map(nodes.map(p=>[p.id,[]]));
+    // For a repeated mark with drift, its representative can make a chord slightly
+    // longer than the measured leg. Lower the Euclidean heuristic so h remains consistent.
+    let scale=1;
+    for(let j=1;j<stops.length;j++){
+      const u=stops[j-1],v=stops[j],a=canonical.get(u.id),b=canonical.get(v.id);
+      const samples=positions.slice(u.i,v.i+1);
+      let length=0,reason='';
+      for(let i=1;i<samples.length;i++){
+        const p=samples[i-1],q=samples[i],dt=q.t-p.t,step=distance(p,q);
+        if(!(dt>0 && dt<=1)){reason='위치 기록 공백';break}
+        if(step>dt*2.5+.25){reason='갑작스러운 위치 이동';break}
+        length+=step;
+      }
+      if(!reason && (a===b||length<.01)) reason=a===b?'같은 지점에서 끝난 순환':'이동 거리 부족';
+      if(reason){rejected.push({id:j,a:u.id,b:v.id,reason});continue}
+      const e={id:j,a,b,length,samples};
+      edges.push(e);
+      adj.get(a).push(e); adj.get(b).push(e);
+      const chord=distance(lookup.get(a),lookup.get(b));
+      if(chord>0) scale=Math.min(scale,length/chord);
+    }
+    return {stops,nodes,edges,rejected,adj,lookup,canonical,scale,positions};
+  }
+  // A* with a binary min heap. Stale priority entries are discarded when popped.
+  function astar(g,start,end,blocked=new Set()){
+    if(!g.lookup.has(start)||!g.lookup.has(end))throw Error('등록된 두 지점을 고르세요.');
+    const costs=new Map(), prev=new Map(),heap=[];
+    function push(id,length){
+      const score=length+g.scale*distance(g.lookup.get(id),g.lookup.get(end));
+      const x={id,length,score};let i=heap.length;
+      while(i>0){
+        const up=(i-1)>>1;
+        if(heap[up].score<=score)break;
+        heap[i]=heap[up];i=up;
+      }
+      heap[i]=x;
+    }
+    function pop(){
+      const head=heap[0],tail=heap.pop();
+      if(heap.length){
+        let i=0;
+        while(i*2+1<heap.length){
+          let j=i*2+1;
+          if(j+1<heap.length&&heap[j+1].score<heap[j].score)j++;
+          if(tail.score<=heap[j].score)break;
+          heap[i]=heap[j];i=j;
+        }
+        heap[i]=tail;
+      }
+      return head;
+    }
+    let visited=0;
+    costs.set(start,0);push(start,0);
+    while(heap.length){
+      const {id,length}=pop();
+      if(costs.get(id)!==length)continue;
+      visited++;
+      if(id===end){
+        const path=[id],edgeIds=[];
+        while(path.at(-1)!==start){
+          const back=prev.get(path.at(-1)); path.push(back.id);edgeIds.push(back.edge);
+        }
+        return {length,path:path.reverse(),edgeIds:edgeIds.reverse(),visited};
+      }
+      for(const e of g.adj.get(id)){
+        if(blocked.has(e.id))continue;
+        const next=e.a===id?e.b:e.a, alt=length+e.length;
+        if(alt<(costs.get(next)??Infinity)){
+          costs.set(next,alt);prev.set(next,{id,edge:e.id});push(next,alt);
+        }
+      }
+    }
+    return {length:null,path:[],edgeIds:[],visited};
+  }
+  // Independent reference implementation. No heap, heuristic or predecessor map.
+  function dijkstra(g,start,end,blocked=new Set()){
+    const n=g.stops.length+1,dist=new Float64Array(n).fill(Infinity),done=new Uint8Array(n);
+    const neighbors=Array.from({length:n},()=>[]);
+    for(const e of g.edges)if(!blocked.has(e.id)){
+      neighbors[e.a].push([e.b,e.length]);neighbors[e.b].push([e.a,e.length]);
+    }
+    dist[start]=0;
+    for(;;){
+      let i=0;
+      for(let j=1;j<n;j++)if(!done[j]&&dist[j]<dist[i])i=j;
+      if(!i)return null;
+      if(i===end)return dist[i];
+      done[i]=1;
+      for(const [j,cost] of neighbors[i]) dist[j]=Math.min(dist[j],dist[i]+cost);
+    }
+  }
+  function verify(g,start,end,blocked=new Set()){
+    const result=astar(g,start,end,blocked),ref=dijkstra(g,start,end,blocked);
+    const ok=ref===null?result.length===null:result.length!==null&&Math.abs(ref-result.length)<1e-6;
+    return {...result,ref,ok};
+  }
+  const m=x=>x==null?'경로 없음':Number(x.toFixed(2))+' m';
+  const safe=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const style=`
+  .gx{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(310px,1fr);gap:16px;align-items:start}
+  .gx>section{min-width:0;background:white;border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:14px}
+  .gx>section>*{min-width:0}.gx h2{font-size:19px}.gx p,.gx small{font-size:13px}.gx svg{width:100%;max-height:365px}
+  .gx .gxBanner,.gx .gxSwitch,.gx .gxLeg,.gx .gxKey{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .gx .gxKey{flex-wrap:wrap;justify-content:flex-start;gap:12px;color:var(--muted);font-size:12px}
+  .gx .gxKey i{display:inline-block;vertical-align:middle;width:14px;border-bottom:3px solid;margin-right:5px}
+  .gx .gxPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .gx .gxPair label{min-width:0}.gx select{padding:10px 5px;min-height:44px;font-size:16px;display:block;margin-top:5px}
+  .gx .gxCount{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .gx .gxLen{font-size:30px;letter-spacing:-.04em;font-weight:800;color:var(--blue);font-variant-numeric:tabular-nums}
+  .gx .gxMsg{color:var(--muted);font-size:13px;line-height:1.55}.gx .gxProof{font-size:12px;font-weight:720;color:#006e56;background:#e2f8ef;padding:5px 8px;border-radius:8px}
+  .gx .gxBad{background:#fff0e9;color:#a23a18}.gx .gxList{max-height:255px;overflow:auto}.gx .gxLeg{border-top:1px solid var(--line);min-height:48px;padding:6px 0;font-size:14px;font-variant-numeric:tabular-nums}
+  .gx .gxLeg strong{font-size:15px}.gx button{border-radius:10px;background:var(--soft);color:var(--blue);padding:9px 13px;min-height:38px;font-size:14px}
+  .gx .gxLeg button[aria-pressed=true]{background:#fff0e9;color:#a43819}
+  .gx .gxHelp{background:#f2f6ff;border-radius:12px;font-size:14px;line-height:1.55;padding:12px;color:#344f74}
+  .gx summary{font-size:15px}.gx .gxTools{display:grid;gap:10px;margin-top:10px}
+  .gx .gxTick{display:flex;align-items:center;gap:8px}.gx input[type=checkbox]{flex:none;margin:0;accent-color:var(--blue)}
+  .gx .gxPath{overflow:auto;max-height:92px;color:var(--ink);font-size:15px;word-break:normal}
+  @media(max-width:845px){.gx{grid-template-columns:100%;gap:12px}.gx>section{padding:15px;gap:11px}.gx .gxLen{font-size:26px}.gx .gxBanner{flex-wrap:wrap}}
+  `;
+  function chart(g,r,start,end,blocked){
+    const xs=g.positions.map(p=>p.x),zs=g.positions.map(p=>p.z);
+    const l=Math.min(...xs),t=Math.min(...zs),w=Math.max(...xs)-l,h=Math.max(...zs)-t;
+    const s=Math.min(298/Math.max(w,.1),154/Math.max(h,.1));
+    const xy=p=>[(180+s*(p.x-l-w/2)).toFixed(2),(102+s*(p.z-t-h/2)).toFixed(2)];
+    const chosen=new Set(r.edgeIds);
+    const line=(e,color,width,other='')=>'<polyline points="'+e.samples.map(p=>xy(p).join(',')).join(' ')+'" stroke="'+color+'" stroke-width="'+width+'" '+other+'/>';
+    const node=n=>{
+      const [x,y]=xy(n),fill=n.id===start?'#027467':n.id===end?'#d9521d':r.path.includes(n.id)?'#154fd6':'#576a86';
+      const rad=n.id>999?16:12;
+      return `<g transform="translate(${x} ${y})"><circle r="${rad}" fill="${fill}" stroke="white" stroke-width="2"/><text text-anchor="middle" y="4" font-size="${n.id>=100?10:12}" font-weight="750" fill="#fff">${n.id}</text></g>`;
+    };
+    return `<svg viewBox="0 0 360 204" role="img" aria-label="수집한 평면 경로. ${r.length==null?'연결되지 않음':r.path.join(' → ')}" style="border-radius:15px;background:#f2f6fc"><g stroke="#dfe8f4" stroke-width=".7">${Array.from({length:15},(_,i)=>'<path d="M'+i*26+' 0v204M0 '+i*26+'h360"/>').join('')}</g>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    ${g.edges.map(e=>line(e,'white',11)).join('')}
+    ${g.edges.filter(e=>!blocked.has(e.id)&&!chosen.has(e.id)).map(e=>line(e,'#acbed5',5)).join('')}
+    ${g.edges.filter(e=>chosen.has(e.id)).map(e=>line(e,'#154fd6',6)).join('')}
+    ${g.edges.filter(e=>blocked.has(e.id)).map(e=>line(e,'#cc4c27',4,'stroke-dasharray="4 7"')).join('')}
+    </g>${g.nodes.filter(n=>n.id!==start&&n.id!==end).map(node).join('')}${node(g.lookup.get(start))}${start===end?'':node(g.lookup.get(end))}</svg>`;
+  }
+  function mount(root,d){
+    const sample=fixtures.has(d);
+    let joins=sample?[[2,6]]:[],blocked=new Set(),g=build(d,joins),start=1,end=sample?3:g.nodes.at(-1).id;
+    const makeOptions=(nodes,selected)=>nodes.map(n=>'<option value="'+n.id+'" '+(selected===n.id?'selected':'')+'>'+n.id+' · '+safe(n.name)+'</option>').join('');
+    const field=(k,label,nodes,selected)=>'<label>'+label+'<select data-gx="'+k+'">'+makeOptions(nodes,selected)+'</select></label>';
+    const trigger=(key,label,extra='')=>'<button type="button" data-gx="'+key+'" '+extra+'>'+label+'</button>';
+    const get=k=>root.querySelector('[data-gx="'+k+'"]');
+    let msg='',open=false,legScroll=0;
+    function render(){
+      const r=verify(g,start,end,blocked),base=blocked.size?astar(g,start,end):r;
+      const chosen=new Set(r.edgeIds);
+      let tip;
+      if(start===end)tip='출발과 도착이 같아요. 다른 지점을 선택해 보세요.';
+      else if(r.length==null)tip=base.length!==null?'막힌 구간을 피할 수 있는 길이 기록에 없어요. 구간을 다시 열어 보세요.':'두 지점 사이에 연속된 이동 기록이 없어요. 아래에서 빠진 구간을 확인하세요.';
+      else if(r.length>base.length+.001)tip='막힌 구간을 피해 '+m(r.length-base.length)+' 더 걸어요. 모든 구간이 열려 있을 때는 '+m(base.length)+'예요.';
+      else if(blocked.size)tip='남은 구간으로 같은 최단 거리를 유지할 수 있어요.';
+      else if(sample&&joins.length&&start===1&&end===3)tip='2 ↔ 3 구간을 닫아 보세요. 갈림길에서 돌아가는 코스로 바뀌어요.';
+      else tip='경로에 있는 구간을 닫아서 돌아갈 길이 있는지 확인하세요.';
+      const verdict=r.ok?(r.length==null?'둘 다 경로 없음':'두 계산 일치'):'두 계산 불일치';
+      const links=g.edges.map(e=>`<div class="gxLeg"><div><strong style="color:${blocked.has(e.id)?'#b73912':chosen.has(e.id)?'var(--blue)':'var(--ink)'}">${e.a} ↔ ${e.b}</strong>　${m(e.length)}<br><small>${e.id}번 구간 · ${blocked.has(e.id)?'통행 차단':chosen.has(e.id)?'선택한 길':'통행 가능'}</small></div>${trigger('block-'+e.id,blocked.has(e.id)?'열기':'막기','aria-pressed="'+blocked.has(e.id)+'" aria-label="'+e.id+'번 구간 '+(blocked.has(e.id)?'열기':'막기')+'"')}</div>`).join('');
+      const joined=joins.map(([a,b],i)=>'<div class="gxLeg"><span>'+a+'번 = '+b+'번</span>'+trigger('unlink-'+i,'연결 해제','aria-label="'+a+'번과 '+b+'번 연결 해제"')+'</div>').join('');
+      const pair=g.stops.length<2?'':`
+        <div class="gxPair">${field('first','기록 A',g.stops,1)}${field('second','기록 B',g.stops,g.stops.at(-1).id)}</div>
+        <div class="gxMsg" data-gx="delta"></div>
+        <label class="gxTick"><input type="checkbox" data-gx="consent">같은 층의 같은 장소에서 두 번 눌렀어요.</label>
+        ${trigger('link','한 지점으로 묶기','disabled')}`;
+      root.innerHTML=`<style>${style}</style><div class="gx">
+      <section>
+      <div class="gxBanner"><h2>가장 짧은 길</h2><span class="gxCount">${d.synthetic?'모의 경로':'수집 경로'} · 지점 ${g.nodes.length} · 구간 ${g.edges.length}</span></div>
+      <div class="gxPair">${field('start','출발',g.nodes,start)}${field('end','도착',g.nodes,end)}</div>
+      ${chart(g,r,start,end,blocked)}
+      <div class="gxKey"><span><i style="color:#154fd6"></i>선택한 길</span><span><i style="color:#acbed5"></i>다른 길</span><span><i style="color:#cc4c27;border-bottom-style:dashed"></i>막힌 길</span></div>
+      <div aria-live="polite"><div class="gxBanner"><div class="gxLen">${m(r.length)}</div><span class="gxProof ${r.ok?'':'gxBad'}">${verdict}</span></div>
+      <div class="gxPath">${r.path.join(' → ')}</div></div>
+      <div class="gxHelp">${tip}</div>
+      <details><summary>최단거리를 어떻게 검증했나요?</summary>
+      <p>A*는 지금까지 걸은 거리와 남은 거리의 추정치를 합쳐 다음 지점을 선택해요. 다익스트라(Dijkstra)는 남은 거리를 추정하지 않고 계산해요.</p>
+      <p>A* 결과 <b>${m(r.length)}</b> · 다익스트라 결과 <b>${m(r.ref)}</b></p>
+      <p>계산이 일치하면 현재 그래프에서 두 방식이 같은 거리 또는 단절을 확인한 거예요. 실제 도보 거리와 위치 정확도는 별도로 재세요.</p></details>
+      </section>
+      <section>
+      <div class="gxBanner"><h2>통행 조건</h2>${trigger('unblock','모두 열기',blocked.size?'':'disabled')}</div>
+      <p>기록한 지점 사이를 걸은 수평 거리를 양방향으로 계산해요. 통제가 필요한 길을 여러 번 걸었으면 해당 구간을 모두 막아 주세요.</p>
+      <div class="gxList">${links||'<p>탐색할 수 있는 구간이 없어요.</p>'}</div>
+      ${g.rejected.length?'<div class="gxHelp gxBad">제외한 구간<br>'+g.rejected.slice(0,8).map(e=>e.a+' ↔ '+e.b+' · '+e.reason).join('<br>')+(g.rejected.length>8?' 외 '+(g.rejected.length-8)+'개':'')+'</div>':''}
+      ${sample?'<p>이 예시의 6번은 2번 갈림길을 다시 지난 기록이에요. 둘을 한 지점으로 설정했어요.</p>':''}
+      <details data-gx="joins" ${open?'open':''}><summary>같은 갈림길 연결하기 · ${joins.length}쌍</summary>
+      <div class="gxTools"><p>다른 길을 걸어서 같은 갈림길에 돌아왔다면 두 기록을 직접 묶으세요. 반대편 벽 너머나 다른 층을 연결하지 마세요. 번호는 더 작은 쪽을 써요.</p>
+      ${joined}${pair}
+      <div class="gxMsg" role="status">${msg}</div></div></details>
+      <p>평지용 실험이에요. 1초 넘게 끊기거나 급격히 튄 구간은 제외해요. 사진이나 벽의 위치로 통로를 자동으로 연결하지 않아요. 설정은 이 화면에만 유지돼요.</p>
+      </section></div>`;
+      root.querySelector('.gxList').scrollTop=legScroll;measure();
+    }
+    function measure(){
+      if(!get('first'))return;
+      const a=+get('first').value,b=+get('second').value,p=g.stops[a-1],q=g.stops[b-1];
+      const h=distance(p,q),v=Math.abs(p.y-q.y),same=g.canonical.get(a)===g.canonical.get(b);
+      get('delta').textContent='수평 '+m(h)+' · 높이 차이 '+m(v)+(same?' · 이미 같은 지점':h>1.5||v>.75?' · 묶기 제한 초과':'')+' (한도 1.5 m / 0.75 m)';
+      get('link').disabled=same||h>1.5||v>.75||!get('consent').checked;
+    }
+    function action(event){
+      const b=event.target.closest('[data-gx]');if(!b||!root.contains(b))return;
+      if((event.type==='click')!==(b.tagName==='BUTTON'))return;
+      const k=b.dataset.gx;
+      if(['first','second','consent'].includes(k)){
+        if(k!=='consent') get('consent').checked=false;
+        measure();return;
+      }
+      open=get('joins').open;legScroll=root.querySelector('.gxList').scrollTop;msg='';
+      if(k==='start')start=+b.value;
+      else if(k==='end')end=+b.value;
+      else if(k==='unblock')blocked.clear();
+      else if(k.startsWith('block-')){
+        const id=+k.slice(6);if(blocked.has(id))blocked.delete(id);else blocked.add(id);
+      }
+      else if(k==='link'||k.startsWith('unlink-')){
+        if(k==='link'&&!get('consent').checked)return;
+        const next=k==='link'?[...joins,[+get('first').value,+get('second').value]]:joins.filter((_,i)=>i!==+k.slice(7));
+        try{
+          g=build(d,next);joins=next;
+          start=g.canonical.get(start);end=g.canonical.get(end);
+          blocked=new Set(g.edges.filter(e=>blocked.has(e.id)).map(e=>e.id));
+          msg=k==='link'?'선택한 기록을 한 지점으로 묶었어요.':'연결을 해제했어요.';
+        }catch(e){msg=safe(e.message)}
+      }else return;
+      render();
+      const focus=get(k);if(focus&&!focus.disabled)focus.focus({preventScroll:true});
+    }
+    render();
+    root.addEventListener('click',action);root.addEventListener('change',action);
+    return ()=>{root.removeEventListener('click',action);root.removeEventListener('change',action);root.replaceChildren()};
+  }
+  window.PPGraph={mount,demo,build,astar,dijkstra,verify};
+})();
+
+</script>
+<script>
+/* Coordinates in the measured course are independent of recorded poses. */
+(()=>{
+'use strict';
+const ids=['vio','pdr','fusion','pf'];
+const designs={
+ straight:{name:'직선',label:'A에서 B까지'},
+ right:{name:'오른쪽으로 꺾기',label:'A → B → C'},
+ left:{name:'왼쪽으로 꺾기',label:'A → B → C'},
+ custom:{name:'좌표 직접 입력',label:'기준점별 수평 위치'}
+};
+const num=v=>(typeof v==='number'||typeof v==='string'&&v.trim())&&Number.isFinite(Number(v))?Number(v):NaN;
+const positive=v=>Number.isFinite(v)&&v>0&&v<=500;
+function demo(){
+ const d=PPM.demo();
+ // A=(0,0), B=(8,0), C=(8,7.5) in ARKit (X,Z) metres. Forward from A points +X.
+ const steps=[];const first=2.4,turn=9.15,begin=20;
+ for(let j=1;j<=22;j++)steps.push([+(j*.68).toFixed(3),j<=11?Math.PI/2:Math.PI]);
+ for(let j=1;j<=11;j++)steps.push([+(begin+first+(j-1)*.58).toFixed(3),-.055+Math.sin(j)*.045]);
+ for(let j=1;j<=12;j++)steps.push([+(begin+turn+(j-1)*.65).toFixed(3),-Math.PI/2+.083+.04*Math.cos(j)]);
+ const round=n=>Math.round(n*1e4)/1e4;
+ const t=d.trial;
+ for(let i=0;i<t.length;i++){
+  const sec=t[i][0];
+  const x=sec<8.65?8:8*(1-Math.min(1,Math.max(0,(sec-8.65)/8.1)));
+  const z=7.5*(1-Math.min(1,Math.max(0,(sec-1.95)/6.1)));
+  const p=x+Math.sin(i*.115)*.10+.29*sec/18;
+  const q=z+Math.sin(i*.06)*.23+.38*sec/18;
+  let best=Infinity,remain=0,len=0;
+  for(let j=1;j<d.poses.length;j++){
+   const a=d.poses[j-1],b=d.poses[j],dx=b[1]-a[1],dz=b[3]-a[3],l=Math.hypot(dx,dz);
+   const f=Math.max(0,Math.min(1,((p-a[1])*dx+(q-a[3])*dz)/(l*l)));
+   const e=Math.hypot(p-a[1]-f*dx,q-a[3]-f*dz);
+   if(e<best){best=e;remain=len+f*l}len+=l;
+  }
+  t[i]=[sec,round(p),t[i][2],round(q),round(best),round(remain)]
+ }
+ d.motion={stride:.71,initialHeading:Math.PI/2,trialStart:begin,status:'ok',samples:1860,gaps:0,rejected:2,steps,calibrationSteps:20,calibrationMeters:14.2};
+ d.returnMarks=[{i:50,name:'모퉁이'}];d.scenario='pp-synthetic-elbow';return d;
+}
+function anchors(d){
+ const list=(d.returnMarks||[]).filter(m=>m.i>0&&m.i<d.trial.length-(d.trialCompleted?1:0)).map(m=>({i:m.i,name:m.name,end:false}));
+ if(d.trialCompleted&&d.trial.length>1)list.push({i:d.trial.length-1,name:'A · 실제 출발점',end:true});return list;
+}
+function truth(d,c){
+ if(!c||!d.trial.length||!Number.isFinite(d.motion?.initialHeading))return [];
+ const refs=anchors(d);if(!refs.length)return [];
+ if(c.type==='custom'){
+  const out=[];
+  for(const ref of refs){
+   const pair=c.coords?.[ref.i];if(!pair||pair[0]===''&&pair[1]==='')continue;
+   const right=num(pair[0]),forward=num(pair[1]);
+   if(!Number.isFinite(right)||!Number.isFinite(forward)||Math.max(Math.abs(right),Math.abs(forward))>500)throw Error('각 기준점의 두 좌표를 모두 입력하세요. 값은 −500~500 m 사이예요.');
+   out.push({...ref,right,forward})
+  }
+  if(!out.length)throw Error('실측한 지점 한 곳 이상을 입력하세요.');
+  return out
+ }
+ const a=num(c.a),b=num(c.b);
+ if(!positive(a)||!designs[c.type])throw Error('첫 구간은 0보다 크고 500 m 이하인 값으로 입력하세요.');
+ if(c.type==='straight')return refs.filter(r=>r.end).map(r=>({...r,right:0,forward:-a}));
+ if(!positive(b))throw Error('두 번째 구간의 실측 거리를 확인하세요.');
+ const dx=c.type==='right'?-b:b;
+ return refs.filter(r=>r.end||r.i===Number(c.corner)).map(r=>({...r,right:dx,forward:r.end?-a:0}));
+}
+function newSetup(d){
+ const m=anchors(d).filter(x=>!x.end),demo=d.synthetic===true&&d.scenario==='pp-synthetic-elbow';
+ return {type:demo||m.length===1?'right':m.length>1?'custom':'straight',corner:m.length===1?m[0].i:'',a:demo?8:'',b:demo?7.5:'',coords:{}}
+}
+function observed(d){
+ const out=[],s=PPM.stats(d);if(d.interrupted)out.push('수집이나 복귀가 도중에 멈췄어요.');
+ if(!d.trialCompleted)out.push('실제 출발점에서 복귀 완료를 기록하지 않았어요.');
+ if(d.motion&&(!d.motion.calibrationSteps||!d.motion.calibrationMeters))out.push('별도 보폭 측정 정보가 없어요. 보폭 가정을 확인하세요.');
+ if(s.gaps)out.push('수집 위치가 1초 넘게 비어 있는 구간이 '+s.gaps+'곳이에요.');
+ let skip=0;for(let i=1;i<d.trial.length;i++)if(d.trial[i][0]-d.trial[i-1][0]>1)skip++;
+ if(skip)out.push('복귀 위치가 1초 넘게 비어 있는 구간이 '+skip+'곳이에요.');
+ return out
+}
+function rayCheck(d){
+ if(d.checks==null||Array.isArray(d.checks)&&d.checks.length===0)return null;
+ if(!Array.isArray(d.checks)||d.checks.length>12)throw Error('깊이 검산 표본이 올바르지 않아요.');
+ let max=0;for(const r of d.checks){
+  if(!r||!Array.isArray(r.camera)||r.camera.length!==16||!Array.isArray(r.world)||r.world.length!==3||![...r.camera,...r.world,r.u,r.v,r.fx,r.fy,r.cx,r.cy,r.depth].every(x=>Number.isFinite(x)&&Math.abs(x)<1e6)||r.fx<1||r.fy<1||r.depth<=0||![1,2].includes(r.confidence))throw Error('깊이 검산 표본의 형식을 확인하세요.');
+  const xyz=[(r.u-r.cx)*r.depth/r.fx,(r.cy-r.v)*r.depth/r.fy,-r.depth,1];
+  max=Math.max(max,Math.hypot(...r.world.map((v,j)=>v-xyz.reduce((s,p,i)=>s+p*r.camera[i*4+j],0))))
+ }
+ return {count:d.checks.length,depth:d.checks[0].depth,max}
+}
+function validate(d){
+ PPM.validate(d);PPBench.validate(d);rayCheck(d);
+ for(const k of ['calibrationMeters','calibrationSteps'])if(d.motion?.[k]!=null&&!(Number.isFinite(d.motion[k])&&d.motion[k]>0&&d.motion[k]<1e5))throw Error('보폭 측정 정보가 올바르지 않아요.');
+ if(d.scenario!==undefined&&typeof d.scenario!=='string')throw Error('시나리오 식별자가 잘못됐어요.');
+ return d;
+}
+window.PPT={ids,designs,num,demo,anchors,truth,newSetup,observed,rayCheck,validate}
+})();
+
+</script>
+<script>
+/* Render only. All series use the same metre scale and recorded time base. */
+(()=>{
+  'use strict';
+  const series=[
+    ['vio','VIO','#42def7',''],
+    ['pdr','PDR','#ffab5c','6 5'],
+    ['fusion','융합','#bd97ff',''],
+    ['pf','파티클','#b4ef6c','2 4']
+  ];
+  const css=`
+  .pptrace{display:block;min-width:0;border-radius:20px;overflow:hidden;color:#f2f8ff;background:#0c1c31;font-size:13px;font-weight:500;line-height:1.45;font-variant-numeric:tabular-nums;isolation:isolate;letter-spacing:-.015em}
+  .pptrace .pt-top,.pptrace .pt-time,.pptrace .pt-switches{display:flex;align-items:center;gap:8px}
+  .pptrace .pt-top{padding:17px 15px 13px;flex-wrap:wrap;color:#c2cee0;font-size:11px}
+  .pptrace .pt-top strong{margin-right:auto;font-size:14px;font-weight:750;color:white}
+  .pptrace .pt-top i{display:inline-block;background:#8192aa;width:19px;height:5px;border-radius:4px;vertical-align:2px}
+  .pptrace .pt-top span{white-space:nowrap}
+  .pptrace .pt-top b{display:inline-block;transform:rotate(45deg);margin:0 3px;width:7px;height:7px;background:white}
+  .pptrace svg.pt-plot{display:block;width:100%;height:auto;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#152e47,#09192d 88%);border-block:1px solid #ffffff10;box-sizing:border-box}
+  .pptrace .pt-note{padding:12px 16px 0;color:#bccce1;font-size:12px;line-height:1.5}
+  .pptrace .pt-note:last-child{padding-bottom:16px}
+  .pptrace .pt-switches{gap:5px;margin:14px 12px 0}
+  .pptrace button{display:inline-flex;justify-content:center;align-items:center;gap:5px;margin:0;width:auto;min-width:0;min-height:36px;padding:0;border-radius:10px;border:1px solid #33465c;color:#e9f2ff;background:#162b42;cursor:pointer;font:700 12px/1.2 system-ui,sans-serif;white-space:nowrap;letter-spacing:-.02em;box-shadow:none;touch-action:manipulation}
+  .pptrace button:focus-visible,.pptrace input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .pptrace .pt-switches button{flex:1}
+  .pptrace .pt-switches button[aria-pressed=true]{color:var(--ink);border-color:color-mix(in srgb,var(--ink) 36%,transparent);background:color-mix(in srgb,var(--ink) 9%,#0c1c31)}
+  .pptrace .pt-switches button[aria-pressed=false]{color:#9aaabd;background:transparent;text-decoration:line-through}
+  .pptrace .pt-switches button:disabled{opacity:.42;cursor:default;text-decoration:none}
+  .pptrace .pt-time{padding:13px 14px 16px;gap:8px}
+  .pptrace .pt-time button{border-radius:50%;width:36px;flex-shrink:0}
+  .pptrace .pt-time button:first-child{background:#eaf4ff;color:#11243c;border:0}
+  .pptrace .pt-time svg,.pptrace .pt-switches svg{display:block;flex-shrink:0}
+  .pptrace .pt-time input[type=range]{display:block;flex:1 1 auto;min-width:32px;width:0;border:0;margin:0 2px;padding:0;height:32px;accent-color:#59d6ed;cursor:pointer;background:transparent}
+  .pptrace .pt-time span{font-size:11px;white-space:nowrap;color:#becde1;letter-spacing:0}
+  .pptrace .pt-time strong{font-size:12px;color:white}
+  `;
+  const icon=d=>`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">${d}</svg>`;
+  const play=icon('<path d="M7 4v16l13-8z"/>');
+  const pause=icon('<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>');
+  const reset=icon('<path d="M4 10a8 8 0 1 1 2 8M4 4v6h6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>');
+  const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  const dot=v=>+v.toFixed(2);
+  function svg(parent,type,props,label){
+    const node=document.createElementNS('http://www.w3.org/2000/svg',type);
+    for(const [k,v] of Object.entries(props))node.setAttribute(k,v);
+    if(label!=null)node.textContent=label;
+    parent.appendChild(node);
+    return node;
+  }
+
+  function mount(container,result,truth=[]){
+    const {times=[],tracks={},map=[]}=result||{};
+    const visible=new Set(series.filter(([k])=>times.length&&tracks[k]?.length===times.length).map(([k])=>k));
+    const hasReturn=!!visible.size,canPlay=hasReturn&&times.length>1&&times.at(-1)>times[0];
+    const duration=canPlay?times.at(-1)-times[0]:0;
+    const refs=hasReturn?truth.filter(t=>Number.isFinite(t.right)&&Number.isFinite(t.forward)):[];
+    const root=document.createElement('div');
+    root.className='pptrace';
+    root.innerHTML=`<style>${css}</style>
+      <div class="pt-top"><strong>${hasReturn?'복귀 경로 비교':'수집 경로'}</strong>
+        ${map.length>1?'<span><i></i> 갈 때</span>':''}
+        <span>${refs.length?'<b></b> 기준점':'기준점 없음'}</span>
+      </div>
+      <svg class="pt-plot" role="img" aria-label="위에서 본 이동 경로. 오른쪽이 가로축의 양의 방향이고 위쪽이 세로축의 양의 방향이에요."></svg>
+      ${!hasReturn?'<div class="pt-note">복귀 기록이 없어요. 같은 세션에서 출발점까지 돌아오는 구간도 기록해 주세요.</div>':
+         !canPlay?'<div class="pt-note">복귀 위치가 한 시점에만 있어요. 이동 경로를 재생할 수 없어요.</div>':''}
+      ${canPlay?`<div class="pt-switches" role="group" aria-label="표시할 추정 방식">${series.map(([k,label,color,dash])=>
+        `<button type="button" data-ppt="${k}" style="--ink:${color}" aria-pressed="${visible.has(k)}" ${visible.has(k)?'':'disabled title="기록 없음"'}>
+          <svg width="14" height="6" aria-hidden="true"><path d="M1 3H13" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${dash||'none'}"/></svg>${label}</button>`).join('')}</div>
+        <div class="pt-time">
+          <button type="button" aria-label="재생">${play}</button>
+          <button type="button" aria-label="처음으로">${reset}</button>
+          <input type="range" min="0" max="1000" value="1000" step="1" aria-label="복귀 경과 시간">
+          <span><strong></strong> / ${clock(duration)}</span>
+        </div>`:''}`;
+    container.replaceChildren(root);
+    const plot=root.querySelector('.pt-plot');
+    const slider=root.querySelector('input');
+    const [toggle,rewind]=root.querySelectorAll('.pt-time button');
+    const stamp=root.querySelector('.pt-time strong');
+    const rows=new Map();
+    let elapsed=duration,index=-1,frame=null,width=0;
+
+    function draw(){
+      const w=Math.max(290,Math.round(container.clientWidth||480));
+      if(width===w)return;
+      width=w;
+      const h=Math.min(438,Math.max(296,Math.round(w*.76)));
+      plot.setAttribute('viewBox',`0 0 ${w} ${h}`);
+      plot.replaceChildren();
+      rows.clear();
+      // Fit once to all tracks. Hiding a series or seeking never shifts the axes.
+      let x0=-.25,x1=.25,y0=-.25,y1=.25;
+      const fit=([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)};
+      map.forEach(fit);
+      series.forEach(([k])=>tracks[k]?.forEach(fit));
+      refs.forEach(r=>fit([r.right,r.forward]));
+      const scale=Math.min((w-80)/(x1-x0),(h-106)/(y1-y0));
+      const xy=([x,y])=>[dot(w/2+(x-(x0+x1)/2)*scale),dot(h/2-6-(y-(y0+y1)/2)*scale)];
+      const [ox,oy]=xy([0,0]);
+      const unit=Math.pow(10,Math.floor(Math.log10(64/scale)));
+      const metres=[5,2,1].find(n=>n*unit*scale<=64)*unit;
+      const spacing=metres*scale;
+      let grid='';
+      for(let x=ox%spacing;x<w;x+=spacing)grid+='M'+dot(x)+' 0V'+h;
+      for(let y=oy%spacing;y<h;y+=spacing)grid+='M0 '+dot(y)+'H'+w;
+      svg(plot,'path',{d:grid,stroke:'#c0dbff','stroke-opacity':.085,fill:'none'});
+      svg(plot,'path',{d:`M16 ${h-19}v5h${dot(spacing)}v-5`,stroke:'#c2d2e9','stroke-width':1.5,fill:'none'});
+      svg(plot,'text',{x:16,y:h-24,fill:'#c2d2e9','font-size':11},+metres.toPrecision(3)+' m');
+      if(!map.length&&!hasReturn){
+        svg(plot,'text',{x:w/2,y:h/2,fill:'#bdcde1','text-anchor':'middle','font-size':13},'표시할 위치 기록이 없어요.');
+        return;
+      }
+      const pathStyle={fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
+      if(map.length>1)svg(plot,'polyline',{...pathStyle,points:map.map(xy).join(' '),stroke:'#7a8ca4','stroke-width':12,opacity:.61});
+      for(const [k,,color,dash] of series){
+        if(!hasReturn||tracks[k]?.length!==times.length)continue;
+        const points=tracks[k].map(xy);
+        const group=svg(plot,'g',{display:visible.has(k)?'inline':'none'});
+        const line=svg(group,'path',{...pathStyle,stroke:color,'stroke-width':k==='vio'?3.7:2.8,'stroke-dasharray':dash||'none'});
+        const marker=svg(group,'circle',{r:4.6,fill:color,stroke:'#0b1c31','stroke-width':1.7});
+        // Leave a break wherever there is no pose for more than a second.
+        const parts=points.map((p,i)=>(i&&times[i]-times[i-1]<=1?'L':'M')+p.join(','));
+        rows.set(k,{group,line,marker,points,parts});
+      }
+      const labels=[{at:[ox,oy],name:hasReturn?'복귀 시작':'수집 끝'}];
+      const sorted=refs.slice().sort((a,b)=>Number(!!b.end)-Number(!!a.end));
+      for(const t of sorted)labels.push({at:xy([t.right,t.forward]),name:t.name||'기준점',ref:true});
+      if(hasReturn&&!refs.some(r=>r.end)&&times.length>1){
+        const end=svg(plot,'g',{});
+        labels.splice(1,0,{at:rows.values().next().value.points.at(-1),name:'기록 끝',parent:end});
+      }
+      const occupied=labels.map(({at:[x,y]})=>[x-8,y-8,x+8,y+8]);
+      const lines=[...rows.values()].map(row=>row.points).concat([map.map(xy)]);
+      const boxes=[];
+      for(const {at:[x,y],name,ref,parent=plot} of labels){
+        if(ref){
+          const target=svg(plot,'path',{d:`M${x} ${y-6}l6 6-6 6-6-6z`,fill:'white',stroke:'#0f2138','stroke-width':1.7});
+          svg(target,'title',{},name);
+        }else if(parent===plot){
+          svg(plot,'circle',{cx:x,cy:y,r:5.8,fill:'#122840',stroke:'#fff','stroke-width':2.4});
+        }else rows.values().next().value.end=parent;
+        // Prefer a free area just off the path. A crowded marker retains its title.
+        if(boxes.length>=10)continue;
+        const text=Array.from(name).length>12?Array.from(name).slice(0,11).join('')+'…':name;
+        const tw=Array.from(text).reduce((a,c)=>a+(c.charCodeAt(0)>255?12:8),14);
+        let best=null,score=Infinity;
+        for(const [dx,dy] of [[0,-25],[0,25],[tw/2+13,0],[-tw/2-13,0],[tw/2+5,-25],[-tw/2-5,-25],[tw/2+5,25],[-tw/2-5,25],[0,-53],[0,53]]){
+          const left=Math.max(5,Math.min(w-5-tw,x+dx-tw/2)),top=y+dy-11;
+          const right=left+tw,bottom=top+22;
+          if(top<5||bottom>h-5||(left<94&&bottom>h-38))continue;
+          if([occupied,boxes].some(list=>list.some(([l,t,r,b])=>l<right+3&&t<bottom+3&&r>left-3&&b>top-3)))continue;
+          const hits=lines.filter(line=>line.some(([u,v])=>u>=left-4&&u<=right+4&&v>=top-4&&v<=bottom+4)).length;
+          const penalty=hits*100+Math.hypot(dx,dy);
+          if(score>penalty){score=penalty;best=[left,top,right,bottom]}
+        }
+        if(!best)continue;
+        boxes.push(best);
+        const [left,top]=best;
+        const cx=left+tw/2,cy=top+11;
+        svg(parent,'path',{d:`M${cx} ${cy}L${x} ${y}`,stroke:'#dce9fd',opacity:.49});
+        svg(parent,'rect',{x:left,y:top,width:tw,height:22,rx:7,fill:'#10233c',stroke:'#466079'});
+        svg(parent,'text',{x:cx,y:cy+4,fill:'#f5faff','font-size':11,'font-weight':650,'text-anchor':'middle'},text);
+      }
+      index=-1;seek(elapsed);
+    }
+    function seek(t){
+      elapsed=Math.min(duration,Math.max(0,t));
+      if(canPlay){
+        slider.value=String(Math.round(elapsed*1000/duration));
+        slider.setAttribute('aria-valuetext',elapsed.toFixed(1)+'초');
+        stamp.textContent=clock(elapsed);
+      }
+      let next=Math.max(0,index);
+      while(next+1<times.length&&times[next+1]-times[0]<=elapsed)next++;
+      while(next>0&&times[next]-times[0]>elapsed)next--;
+      if(next===index)return;
+      index=next;
+      for(const row of rows.values()){
+        const [x,y]=row.points[index];
+        row.line.setAttribute('d',row.parts.slice(0,index+1).join(''));
+        row.marker.setAttribute('cx',x);
+        row.marker.setAttribute('cy',y);
+        if(row.end)row.end.setAttribute('display',index===times.length-1&&row.group.getAttribute('display')!=='none'?'inline':'none');
+      }
+    }
+    function stop(){
+      if(frame!==null)cancelAnimationFrame(frame);
+      frame=null;
+      if(toggle){toggle.innerHTML=play;toggle.setAttribute('aria-label','재생')}
+    }
+    if(canPlay){
+      toggle.addEventListener('click',()=>{
+        if(frame!==null)return stop();
+        if(elapsed>=duration)seek(0);
+        toggle.innerHTML=pause;
+        toggle.setAttribute('aria-label','일시 정지');
+        const start=performance.now()-elapsed*1000;
+        function tick(now){
+          seek((now-start)/1000);
+          if(elapsed>=duration)stop();
+          else frame=requestAnimationFrame(tick);
+        }
+        frame=requestAnimationFrame(tick);
+      });
+      rewind.addEventListener('click',()=>{stop();seek(0)});
+      slider.addEventListener('input',()=>{stop();seek(duration*(Number(slider.value)/1000))});
+      for(const button of root.querySelectorAll('[data-ppt]'))button.addEventListener('click',()=>{
+        const key=button.dataset.ppt;
+        if(visible.has(key))visible.delete(key);else visible.add(key);
+        button.setAttribute('aria-pressed',String(visible.has(key)));
+        const row=rows.get(key);
+        row.group.setAttribute('display',visible.has(key)?'inline':'none');
+        if(row.end)row.end.setAttribute('display',index===times.length-1&&visible.has(key)?'inline':'none');
+      });
+    }
+    draw();
+    const resize=window.ResizeObserver?new ResizeObserver(draw):null;
+    resize?.observe(container);
+    return ()=>{stop();resize?.disconnect();root.remove()};
+  }
+  window.PPPlot={mount};
+})();
+
+</script>
+<script>
+/* In-memory inspector. Distances are horizontal (X,Z), not distances walked. */
+(() => {
+  'use strict';
+  const safe=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const metres=v=>Number.isFinite(v)?v.toFixed(2)+' m':'미측정';
+  const pct=v=>Number.isFinite(v)?(v*100).toFixed(1)+'%':'해당 없음';
+  const n=v=>v.toLocaleString('ko-KR');
+  const glyphs={
+    plus:'M4 12H20 M12 4V20',minus:'M4 12H20',
+    reset:'M3 10A9 9 0 1 1 4 17 M3 4V10H9',
+    plan:'M3 3H21V21H3Z M11 3V11H3M11 11V14M16 11H21',
+    orbit:'M3 7 12 2 21 7V17L12 22 3 17Z M3 7 12 12 21 7 M12 12V22'
+  };
+  const icon=k=>'<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" fill="none"><path d="'+glyphs[k]+'"/></svg>';
+  const css=`
+  .sx{display:grid;gap:16px;grid-template-columns:minmax(0,1.46fr) minmax(335px,1fr);align-items:start;line-height:1.52}
+  .sx *{min-width:0}.sx h2{font-size:20px;color:var(--ink)}.sx p{font-size:14px;color:var(--muted);line-height:1.56}
+  .sx .sxSide{display:grid;gap:16px}.sx .sxCard,.sx .sxBox{border-radius:20px;background:white;border:1px solid var(--line);overflow:hidden}
+  .sx .sxCard{padding:21px;display:grid;gap:13px}.sx .sxTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .sx .sxSmall{font-size:13px;color:var(--muted)}.sx .sxNum{font-variant-numeric:tabular-nums}
+  .sx .sxBox{background:#0a1930;color:#fff}.sx .sxHead{padding:14px 18px;border-bottom:1px solid #fff2}
+  .sx .sxHead h2{color:white;font-size:18px}.sx .sxHead .sxSmall{color:#b3cbe6}
+  .sx .sxViews{display:flex;gap:3px;background:#061529;padding:4px;border-radius:12px}
+  .sx .sxViews button{font-size:14px;padding:7px 10px;color:#b7cee6;border-radius:9px;min-height:35px}
+  .sx .sxViews button[aria-pressed=true]{color:#fff;background:#235ad4}
+  .sx .sxBoard{height:clamp(345px,44vh,505px);position:relative;isolation:isolate}
+  .sx canvas{display:block;width:100%;height:100%;touch-action:none}
+  .sx .sxTools{display:flex;gap:6px;align-items:center}
+  .sx .sxTools button{background:#193655;color:#ecf6ff;width:38px;height:38px;border-radius:10px;border:1px solid #ffffff1c}
+  .sx .sxFloor{display:grid;border-top:1px solid #ffffff1c;padding:12px 18px 15px;gap:8px}
+  .sx .sxKeys{display:flex;gap:13px;align-items:center;flex-wrap:wrap;font-size:13px;color:#edf6ff}
+  .sx .sxKeys i{display:inline-block;vertical-align:middle;width:15px;border-top:3px solid #2eefd6;margin-right:5px}
+  .sx .sxKeys i.sxDot{width:8px;height:8px;border:0;border-radius:50%;background:#9dd6ff}
+  .sx .sxKeys i.sxReturn{border-top:3px dashed #ff965c}
+  .sx .sxHow{color:#bed3eb;font-size:13px;line-height:1.55}
+  .sx .sxPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .sx .sxPair label{font-weight:650;font-size:13px}
+  .sx select,.sx input{font-size:16px;width:100%;min-height:45px;padding:10px;border:1px solid var(--line);border-radius:11px;background:#f7f9fc;display:block;margin-top:5px}
+  .sx .sxVal{border:1px solid var(--line);border-radius:14px;padding:13px;display:grid;gap:3px}
+  .sx .sxVal b{font-size:21px;color:var(--ink);font-weight:770;letter-spacing:-.04em}
+  .sx .sxPill{font-size:12px;line-height:1.4;border-radius:8px;background:#ebf3ff;color:#164bbf;padding:5px 9px;font-weight:730}
+  .sx .sxBoxed{background:#f1f5fc;border-radius:12px;color:#3b597d;padding:12px 14px;font-size:14px}
+  .sx .sxBoxed b{color:#124bc3}.sx .sxWarn{color:#934007;background:#fff2e3}
+  .sx .sxValue{font-weight:780;font-size:26px;line-height:1.3;color:var(--blue);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .sx .sxBack{font-size:14px;background:var(--soft);color:var(--blue);padding:9px 12px;border-radius:10px}
+  .sx .sxBar{height:6px;border-radius:6px;background:#dce5f1;overflow:hidden;margin-top:5px}
+  .sx .sxBar span{display:block;height:100%;background:#1768db}.sx .sxBar .sxOrange{background:#ed793e}
+  .sx details{border-top:1px solid var(--line);padding-top:12px}
+  .sx summary{font-size:15px}.sx details p{margin-top:8px}
+  @media(max-width:860px){.sx{grid-template-columns:100%;gap:12px}.sx .sxSide{gap:12px}.sx .sxBoard{height:clamp(255px,36svh,350px)}.sx .sxCard{padding:16px;gap:12px}.sx .sxHead{padding:12px 14px}.sx .sxFloor{padding:11px 14px 15px}.sx .sxKeys{gap:10px}.sx h2{font-size:19px}.sx .sxTools button{width:36px;height:36px}.sx .sxViews button{font-size:13px;padding:7px 9px}}
+  @media(max-width:430px){.sx .sxHead h2{font-size:16px}.sx .sxKeys{font-size:12px;gap:9px}.sx .sxFloor>.sxTop{gap:8px}.sx .sxVal{padding:11px}.sx .sxViews svg{display:none}.sx .sxBoard{height:clamp(240px,34svh,310px)}}
+  `;
+  const val=(label,value)=>'<div class="sxVal"><span class="sxSmall">'+label+'</span><b class="sxNum">'+value+'</b></div>';
+  const rate=(label,v,flag=false)=>'<div><div class="sxTop"><span class="sxSmall">'+label+'</span><strong class="sxNum">'+pct(v)+'</strong></div>'+(v==null?'':'<div class="sxBar"><span class="'+(flag?'sxOrange':'')+'" style="width:'+(100*v)+'%"></span></div>')+'</div>';
+  function mount(root,d){
+    const s=window.PPM.stats(d),ray=window.PPT.rayCheck(d),q=d.quality;
+    const warnings=[];
+    if(d.interrupted)warnings.push('측정이 도중에 중단됐어요.');
+    if(!d.lidar)warnings.push('기기에서 깊이를 수집하지 않아 이동 경로만 표시해요.');
+    else if(!d.points.length)warnings.push('저장된 표면 점이 없어요. 밝은 곳에서 벽과 바닥을 함께 비춰 다시 수집하세요.');
+    if(d.points.length>=30000)warnings.push('3만 점의 저장 한도에 도달했어요. 끝부분이 비어 있으면 더 짧게 나눠 수집하세요.');
+    if(s.gaps)warnings.push('위치가 1초 넘게 누락된 구간이 '+s.gaps+'곳이에요. 빈 구간은 선으로 이어 보여요.');
+    if(ray&&ray.max>.001)warnings.push('깊이 변환을 다시 계산한 좌표가 1 mm 넘게 달라요. 좌표 변환을 확인하세요.');
+    const opt=d.marks.map((m,i)=>'<option value="'+i+'">'+(i+1)+' · '+safe(m.name)+'</option>').join('');
+    const pair=d.marks.length>=2;
+    root.innerHTML=`<style>${css}</style><div class="sx">
+    <div class="sxSide">
+      <section class="sxBox">
+        <div class="sxTop sxHead">
+          <div><h2>3D 공간과 이동 경로</h2><div class="sxSmall">${d.synthetic?'모의 데이터':'아이폰 기록'} · 표면 ${n(d.points.length)}점</div></div>
+          <div class="sxViews" role="group" aria-label="공간 보기 방식">
+            <button type="button" data-sx="orbit" aria-pressed="true">${icon('orbit')}3D</button>
+            <button type="button" data-sx="plan" aria-pressed="false">${icon('plan')}평면도</button>
+          </div>
+        </div>
+        <div class="sxBoard"><canvas data-sx="canvas" role="img" aria-label="수집한 공간 점과 이동 경로. 평면도에서 두 점의 수평 거리를 잴 수 있어요."></canvas></div>
+        <div class="sxFloor">
+          <div class="sxTop">
+            <div class="sxKeys">${d.points.length?'<span><i class="sxDot"></i>표면 점</span>':''}<span><i></i>수집</span>${d.trial.length?'<span><i class="sxReturn"></i>복귀</span>':''}</div>
+            <div class="sxTools">${[['plus','확대'],['minus','축소'],['reset','처음 시점으로']].map(([k,txt])=>'<button type="button" data-sx="'+k+'" aria-label="'+txt+'" title="'+txt+'">'+icon(k)+'</button>').join('')}</div>
+          </div>
+          <div class="sxHow" data-sx="how"></div>
+        </div>
+      </section>
+      <section class="sxCard">
+        <div class="sxTop"><h2>실제 거리와 비교</h2><span class="sxPill">수평 직선거리</span></div>
+        <p>복도를 따라 걸은 총거리와 구분해 주세요. 평면도에서 벽 양쪽의 점을 누르면 복도 폭도 확인할 수 있어요.</p>
+        <div class="sxPair" data-sx="fields" ${pair?'':'hidden'}>
+          <label>첫 지점<select data-sx="a">${opt}</select></label>
+          <label>두 번째 지점<select data-sx="b">${opt}</select></label>
+        </div>
+        <div class="sxTop"><span class="sxSmall" data-sx="kind"></span><button type="button" class="sxBack" data-sx="back" hidden>지점 선택으로</button></div>
+        <div class="sxValue" data-sx="distance"></div>
+        <label>줄자로 잰 실제 거리 (m)<input type="number" min="0.001" max="2000" step="any" inputmode="decimal" placeholder="예) 5.00" data-sx="actual"></label>
+        <div class="sxBoxed" data-sx="diff" aria-live="polite"></div>
+        ${d.synthetic?'<p class="sxSmall">예시 공간에서 입력한 숫자는 계산 연습에만 사용하세요.</p>':''}
+      </section>
+    </div>
+    <div class="sxSide">
+      <section class="sxCard">
+        <div class="sxTop"><h2>수집 상태</h2><span class="sxPill">${d.duration.toFixed(1)}초 수집</span></div>
+        ${warnings.length?'<div class="sxBoxed sxWarn">'+warnings.join(' ')+'</div>':''}
+        <div class="sxPair">${val('기록한 위치',n(d.poses.length)+'개')}${val('수평 이동 거리',metres(s.length))}</div>
+        ${rate('깊이를 읽은 비율',s.depthRate)}${rate('위치 추적이 제한된 비율',s.limitedRate,true)}
+        <p class="sxSmall">수집 표본 ${n(q.frames)}개 중 ${d.lidar?'유효한 깊이가 한 점 이상 있는 표본은 '+n(q.depthFrames)+'개, ':''}위치 추적이 제한된 표본은 ${n(q.limitedFrames)}개예요. 깊이를 읽은 비율이 높아도 모든 벽이 잘 보인다는 보장은 없어요.</p>
+        ${d.points.length?'<p class="sxBoxed">표면 점이 차지한 범위는 X축 '+metres(s.spanX)+', Z축 '+metres(s.spanZ)+'예요. 벽과 바닥에 점이 빠진 곳은 없는지 돌려 보세요.</p>':''}
+        <details><summary>깊이에서 3D 좌표로 변환한 결과</summary>
+          ${ray?'<p>처음 확인한 픽셀의 깊이는 '+metres(ray.depth)+'예요. 저장된 카메라 설정과 자세를 사용해 '+ray.count+'개 표본을 다시 3D 좌표로 옮겼어요.</p><p>아이폰과 웹의 계산 차이는 최대 <b>'+(ray.max*1000).toFixed(3)+' mm</b>예요. 변환 계산이 서로 맞아도 실제 거리는 줄자로 따로 재야 해요.</p>':'<p>검산할 원본 픽셀 표본이 없어요. LiDAR 지원 기기에서 깊이 표본을 포함해 저장하면 변환 계산을 확인할 수 있어요.</p>'}
+        </details>
+      </section>
+      <section class="sxCard">
+        <h2>돌아온 위치가 맞나요?</h2>
+        <div class="sxPair">${val('출발·복귀 좌표 차이',metres(s.closure))}${val('경로 간격 중앙값',metres(s.p50))}</div>
+        <p>${s.closure==null?'처음 출발한 바닥 표식에서 복귀를 완료해야 두 위치를 비교할 수 있어요.':'같은 바닥 표식에서 처음과 마지막으로 측정한 위치의 차이예요. 아이폰을 든 자세와 실제로 선 위치에 따라 달라져요.'}</p>
+        ${s.p95==null?'':'<p class="sxSmall">복귀 표본의 약 95%가 수집한 경로에서 '+metres(s.p95)+' 이내였어요. 걸어온 길을 벗어나도 간격이 커져요. 센서의 위치 오차는 실측한 기준점과 비교하세요.</p>'}
+      </section>
+    </div></div>`;
+    const get=k=>root.querySelector('[data-sx="'+k+'"]');
+    if(pair)get('b').selectedIndex=1;
+    let plan=false,picked=null;
+    function report(){
+      const a=d.poses[d.marks[get('a').selectedIndex]?.i],b=d.poses[d.marks[get('b').selectedIndex]?.i];
+      const distance=picked??(a&&b&&a!==b?Math.hypot(a[1]-b[1],a[3]-b[3]):null);
+      get('kind').textContent=picked!=null?'평면도에서 마지막으로 선택한 두 점':pair?'기록한 두 지점 사이':'평면도에서 두 점을 눌러 주세요.';
+      get('fields').hidden=!pair||picked!=null;
+      get('back').hidden=!pair||picked==null;
+      get('distance').textContent=metres(distance);
+      const e=get('actual'),actual=e.valueAsNumber,out=get('diff');
+      e.disabled=distance==null;
+      out.classList.remove('sxWarn');
+      if(distance==null){out.textContent=pair?'서로 다른 두 지점을 선택해 주세요.':'수집 지점이 두 곳 미만이에요. 평면도에서 직접 두 점을 고를 수 있어요.';return}
+      if(!e.value&&!e.validity.badInput){out.textContent='실제 거리를 입력하면 차이와 오차율이 표시돼요.';return}
+      if(!(actual>=.001&&actual<=2000)){out.classList.add('sxWarn');out.textContent='0.001 m 이상, 2,000 m 이하의 값을 입력하세요.';return}
+      const delta=Math.abs(actual-distance);
+      out.innerHTML='절대 차이 <b>'+(delta*100).toFixed(1)+' cm</b>　오차율 <b>'+pct(delta/actual)+'</b>';
+    }
+    const viewer=window.mountScene(get('canvas'),d,value=>{picked=value;get('actual').value='';report()});
+    function update(){
+      get('plan').setAttribute('aria-pressed',String(plan));
+      get('orbit').setAttribute('aria-pressed',String(!plan));
+      get('how').textContent=plan?'두 점을 누르면 수평 거리를 재요. 끌어서 화면을 옮겨 보세요.':'끌어서 회전 · 두 손가락으로 확대 · 평면도에서 두 점 선택';
+      report();
+    }
+    function handle(e){
+      const b=e.target.closest('button[data-sx]');if(!b)return;
+      const key=b.dataset.sx;
+      if(key==='plus'||key==='minus'){viewer.zoom(key==='plus'?1.25:.8);return}
+      if(key==='reset')plan=viewer.reset();
+      else if(key==='back') {plan=viewer.reset();}
+      else if((key==='plan')!==plan)plan=viewer.togglePlan();
+      else return;
+      if(picked!=null){get('actual').value='';picked=null}
+      update();
+    }
+    get('a').onchange=get('b').onchange=()=>{get('actual').value='';report()};
+    get('actual').oninput=report;
+    root.addEventListener('click',handle);
+    update();
+    return ()=>{viewer.destroy();root.removeEventListener('click',handle);root.replaceChildren()};
+  }
+  window.PPSpace={mount};
+})();
+
+</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal');
+const paths={
+ arrow:'M4 12h16m-6-6 6 6-6 6', chevron:'m9 5 7 7-7 7', close:'M6 6l12 12M6 18 18 6',clock:'M21 12a9 9 0 1 0-18 0 9 9 0 0 0 18 0M12 7v5l3 2', warning:'M12 3 2 21h20L12 3ZM12 10v4m0 3v.1', check:'M4 12l5 5L20 6',photo:'M3 7h5l2-3h4l2 3h5v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0', expand:'M4 9V4h5M4 15v5h5M15 20h5v-5M15 4h5v5', map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zm6-3v15m6-12v15', pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z', list:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1', back:'M20 12H4m6-6-6 6 6 6',flag:'M5 22V4c5-4 9 4 15 0v10c-6 4-10-4-15 0',stop:'M6 6h12v12H6z',review:'M3 10a9 9 0 1 1 1 7M3 4v6h6',up:'M12 16V3M7 8l5-5 5 5M3 15v6h18v-6',down:'M12 3v13m-5-5 5 5 5-5M3 16v5h18v-5', plus:'M4 12h16M12 4v16',minus:'M4 12h16',box:'M3 7l9-5 9 5v10l-9 5-9-5V7zm0 0 9 5 9-5m-9 5v10',info:'M21 12a9 9 0 1 0-18 0 9 9 0 0 0 18 0M12 11v5m0-9v.2',help:'M21 12a9 9 0 1 0-18 0 9 9 0 0 0 18 0M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3v.1',pause:'M8 5v14M16 5v14'
+};
+function icon(name,size=19){return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.95" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'}
+const esc=t=>String(t??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
+function btn(doit,label,cls='link',attr=''){return '<button class="'+cls+'" data-act="'+doit+'" '+attr+'>'+label+'</button>'}
+function badge(text,c=''){return '<span class="badge '+c+'">'+text+'</span>'}
+function hint(txt,warn=false){return '<div class="hint '+(warn?'caution':'')+'">'+icon(warn?'warning':'info',17)+'<span>'+txt+'</span></div>'}
+function toast(t){clearTimeout(toastTime);$('#toast').textContent=t;toastTime=setTimeout(()=>$('#toast').textContent='',3400)}
+function closeBox(){if(modal.open)modal.close()}
+function box(title,body){modal.innerHTML='<div class="modalHead"><h2 id="modalTitle">'+title+'</h2>'+btn('close',icon('close',22),'round','aria-label="닫기"')+'</div><div class="modalBody">'+body+'</div>';if(!modal.open)modal.showModal();modal.scrollTop=0}
+const nativeMode=Array.isArray(window.localExperiment),storeKey='pathpass.lab.summaries.v2';
+const ids=PPT.ids,names={vio:'VIO',pdr:'PDR',fusion:'센서 융합',pf:'파티클 필터'};
+const details={vio:'카메라 + 움직임',pdr:'걸음 수 + 방향',fusion:'걸음 예측 + VIO',pf:'위치 후보 + 수집 경로'};
+const meters=(v,u=true)=>Number.isFinite(v)?v.toFixed(2)+(u?' m':''):'—';
+const metric=(key,val)=>'<div class="metric"><span>'+key+'</span><strong>'+val+'</strong></div>';
+const opt=(v,t,selected)=>'<option value="'+esc(v)+'" '+(String(selected)===String(v)?'selected':'')+'>'+esc(t)+'</option>';
+let toastTime,page='compare',current,runs=[],records=[],dispose,exampleGraph=false;
+const decode=b=>new TextDecoder().decode(Uint8Array.from(atob(b),ch=>ch.charCodeAt(0)));
+function fingerprint(d){
+ // Measurement identity only. Reimporting the same walk must not increase the sample size.
+ const s=JSON.stringify([d.poses,d.trial,d.motion?.steps]);let a=2166136261,b=5381;
+ for(let i=0;i<s.length;i++){a=Math.imul(a^s.charCodeAt(i),16777619);b=Math.imul(b,33)^s.charCodeAt(i)}
+ return (a>>>0).toString(36)+'-'+(b>>>0).toString(36)
+}
+function setupRun(name,data){
+ const d=PPT.validate(data),id=fingerprint(d),c=PPT.newSetup(d),saved=d.synthetic?null:records.find(r=>r.id===id);
+ const run={name:name.slice(0,120),d,id,setup:c,truth:[],key:'',params:{},result:PPBench.run(d)};
+ if(d.synthetic&&d.scenario==='pp-synthetic-elbow')run.truth=PPT.truth(d,c);
+ if(saved&&saved.setup){try{run.truth=PPT.truth(d,saved.setup);run.setup=saved.setup;run.key=saved.key}catch{}}
+ return run
+}
+function sourceBar(){
+ const r=current,sim=r.d.synthetic===true;
+ const src=runs.length>1?'<select id="choose" aria-label="분석할 기록">'+runs.map((x,i)=>opt(i,x.name,runs.indexOf(r))).join('')+'</select>':'<strong>'+esc(r.name)+'</strong>';
+ return '<div class="sourceBar"><div class="row">'+badge(sim?'모의 데이터':'아이폰 기록',sim?'warn':'good')+src+'</div><span class="sm">'+(sim?'연습용 예시예요. 실측 통계에서 제외돼요.':'이 기기에서만 분석해요.')+'</span></div>'
+}
+async function readFiles(files){
+ if(!files.length)return;
+ if(files.length>10)throw Error('한 번에 10개까지 열 수 있어요.');
+ const next=[],errors=[];
+ for(const f of files){
+  try{
+   if(!f.size||f.size>6291456)throw Error('0바이트보다 크고 6 MB 이하인 JSON을 선택하세요.');
+   const r=setupRun(f.name,JSON.parse(await f.text()));
+   if(!next.some(x=>x.id===r.id))next.push(r)
+  }catch(e){errors.push(esc(f.name)+' · '+(e instanceof SyntaxError?'JSON을 읽을 수 없어요.':esc(e.message)))}
+ }
+ if(next.length){
+  for(const r of next){const old=runs.find(x=>x.id===r.id);if(old&&!old.d.synthetic)next[next.indexOf(r)]=old}
+  runs=[...next,...runs.filter(r=>!r.d.synthetic&&!next.some(x=>x.id===r.id))].slice(0,10);
+  if(!runs.some(r=>r.d.synthetic))runs.push(setupRun('ㄱ자 복도 · 15.5 m',PPT.demo()));
+  current=runs[0];exampleGraph=!!current.d.synthetic;page='compare';render(true)
+ }
+ if(errors.length)box('열지 못한 기록',errors.map(s=>hint(s,true)).join('')+'<p>해당 파일은 계산에 쓰지 않았어요. 앞서 열어 둔 기록은 그대로예요.</p>')
+}
+function csvField(v){
+ if(v==null)return '';
+ if(typeof v==='number')return Number.isFinite(v)?String(+v.toFixed(7)):'';
+ let s=String(v);if(/^\s*[=+\-@\t\r\n]/.test(s))s="'"+s;
+ return '"'+s.replace(/"/g,'""')+'"'
+}
+function exportCSV(name,rows){
+ const csv='\ufeff'+rows.map(arr=>arr.map(csvField).join(',')).join('\r\n');
+ if(new Blob([csv]).size>4900000)throw Error('파일이 너무 커요. 더 짧은 구간을 사용하세요.');
+ if(nativeMode){window.webkit.messageHandlers.csv.postMessage(csv);return}
+ const a=document.createElement('a');a.download='PathPass-'+name+'.csv';a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+function help(){
+ box('짧은 복도에서 시작하기','<div class="space guideSteps">'+
+ hint('수집은 PathPass Lab 아이폰 앱에서 해요. 이 분석 화면은 앱에 내장돼 있고, 웹에서는 내보낸 JSON을 열 수 있어요.')+
+ ['<b>한 걸음 길이부터 재요</b><p>시험 경로와 다른 10 m 직선에서 걸음을 직접 세고 앱에 거리와 걸음 수를 입력해요.</p>',
+ '<b>기준점을 정하고 길이를 적어요</b><p>먼저 직선 A–B, 다음은 90° 모퉁이 A–B–C를 골라요. 각 구간은 줄자로 재고, 사람들이 오가는 길은 비워 두세요.</p>',
+ '<b>갈 때는 공간을 기록해요</b><p>A에서 첫 구간을 향해 폰을 세우고 1초 멈춘 뒤 수집을 시작해요. 모퉁이 B에서 ‘지점 추가’, 끝에서 ‘수집 끝내기’를 눌러요.</p>',
+ '<b>돌아올 때는 같은 자리를 표시해요</b><p>끝에서 ‘출발점으로 돌아가기’를 누른 뒤 제자리에서 돌아서요. 모퉁이가 있다면 B에 멈춰 복귀 지점을 찍고, A에서는 처음과 같은 방향으로 ‘실제 출발점 도착 기록’을 눌러요. 각 지점에서 1초씩 멈춰 주세요.</p>',
+ '<b>실측값을 입력하고 반복해요</b><p>‘네 방식 비교’에서 갈 때 잰 길이를 입력해요. 같은 코스와 같은 사람으로 3회 정도 반복하고 같은 실험 이름으로 결과를 저장해요.</p>'].map((s,i)=>'<div class="stepInfo"><span>'+(i+1)+'</span><div>'+s+'</div></div>').join('')+
+ btn('close','확인했어요','primary wide')+'</div>')
+}
+function methods(){
+ box('무엇을 비교하나요?', '<div class="space">'+
+ ['<h3>VIO · Visual Inertial Odometry</h3>카메라 영상 속 특징이 움직이는 모습과 아이폰의 움직임 센서를 합쳐 이동량을 추정해요. 여기서는 애플의 ARKit이 제공하는 위치를 써요.',
+ '<h3>PDR · Pedestrian Dead Reckoning</h3>한 걸음마다 진행 방향으로 미리 잰 한 걸음 길이만큼 이동해요. 출발 방향을 맞춘 다음에는 카메라 위치로 수정하지 않아요. 폰을 옆으로 돌리면 걷는 방향과 어긋나요.',
+ '<h3>센서 융합 · Sensor Fusion</h3>걸음으로 다음 위치를 예측하고 VIO 위치로 오차를 줄여요. 두 추정의 불확실성을 가정해 가중치를 정해요. 일부 센서를 공유하므로 오차도 함께 커질 수 있어요.',
+ '<h3>파티클 필터 · Particle Filter</h3>보폭과 방향이 조금씩 다른 가상 보행자들을 움직여요. VIO와 가깝고 갈 때 수집한 길에 가까운 후보에 무게를 더 줘요. 벽을 판별하지는 못해요.',
+ '<h3>위치 오차 · RMSE</h3>각 기준점과 추정 위치 사이의 수평 거리를 제곱해 평균을 낸 뒤 제곱근을 구해요. 값이 작을수록 좋고 큰 오차가 더 크게 반영돼요. 기준점이 하나면 그 지점의 오차와 같아요.'].map(s=>'<section class="explain">'+s+'</section>').join('')+
+ hint('복귀 시작 위치를 네 방식 모두 0으로 맞춰요. 갈 때 재 둔 거리와 복귀 중 눌렀던 지점은 채점할 때만 사용해요. 앱의 실시간 복귀 안내는 ARKit으로 동작해요.')+'</div>')
+}
+
+</script>
+<script>
+'use strict';
+function inputField(id,text,value,placeholder='',mode='decimal'){
+ return '<label class="field"><span>'+text+'</span><input id="'+id+'" inputmode="'+mode+'" type="text" autocomplete="off" maxlength="'+(mode==='text'?36:16)+'" value="'+esc(value)+'" placeholder="'+esc(placeholder)+'"></label>'
+}
+function choices(id,label,options){return '<label class="field"><span>'+label+'</span><select id="'+id+'">'+options+'</select></label>'}
+function param(id){return $('#'+id).value.trim().replace(',','.')}
+function courseFields(c){
+ const marks=PPT.anchors(current.d),bends=marks.filter(m=>!m.end),s=c.type==='straight',custom=c.type==='custom';
+ const pos=c.type==='right'?1:-1;
+ const sketch=custom?'':'<svg class="sketch" viewBox="0 0 296 104" role="img" aria-label="갈 때의 경로"><g transform="translate('+(s?148:148-pos*54)+',0)"><path d="M0 83 V23 '+(s?'':'h'+(108*pos))+'" fill="none" stroke="#1556d8" stroke-width="4" stroke-linecap="round"/><path d="M-5 58l5-7 5 7" fill="none" stroke="#1556d8" stroke-width="3"/>'+[['A',0,83],['B',0,23],...(s?[]:[['C',108*pos,23]])].map(([n,x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="12" fill="'+(n==='A'?'#1556d8':'#192f54')+'"/><text text-anchor="middle" x="'+x+'" y="'+(y+4)+'" fill="white" font-size="12" font-weight="bold">'+n+'</text>').join('')+'</g></svg>';
+ $('#courseDetail').innerHTML=custom?'<p class="note">복귀를 시작한 자리가 (0, 0)이에요. A에서 처음 바라본 방향이 앞쪽이에요. 왼쪽과 뒤쪽은 음수로 적어요. 재지 않은 지점은 두 칸 다 비워 두세요.</p>'+
+ marks.map(m=>'<div><b>'+esc(m.name)+'</b><div class="cols2">'+['오른쪽 (m)','앞쪽 (m)'].map((t,n)=>inputField('q'+m.i+'_'+n,t,c.coords?.[m.i]?.[n]??'','예시  −2.5','text')).join('')+'</div></div>').join(''):
+ sketch+'<div class="'+(s?'':'cols2')+'">'+inputField('lenA','A → B (m)',c.a,'첫 구간')+(s?'':inputField('lenB','B → C (m)',c.b,'두 번째 구간'))+'</div>'+
+ (s?'':bends.length?choices('corner','복귀할 때 B에서 누른 지점',opt('','건너뛰기',c.corner)+bends.map(m=>opt(m.i,m.name,c.corner)).join('')):hint('복귀 중 표시한 모퉁이가 없어요. A에서 확인한 도착 위치만 채점해요.'))
+}
+function editCourse(){
+ const c=current.setup;
+ box('실측값 입력','<p class="note">갈 때 걸은 모양과 줄자로 잰 거리를 입력하세요. 앱이 추정한 거리로 채점하면 오차를 제대로 확인하기 어려워요.</p>'+
+ choices('shape','갈 때의 모양',Object.entries(PPT.designs).map(([v,t])=>opt(v,t.name+(v==='left'||v==='right'?' · 90°':''),c.type)).join(''))+
+ '<div id="courseDetail" class="space"></div>'+inputField('experiment','실험 이름 · 반복할 때 같은 이름 사용',current.key,'예시  삼성역 복도 · 동희','text')+
+ '<div id="formError" role="alert"></div>'+btn('score','채점하기','primary wide')+(current.truth.length?btn('clear','실측값 비우기'):''));
+ courseFields(c);$('#shape').onchange=e=>courseFields({...c,type:e.target.value})
+}
+function scoreNow(){
+ const type=$('#shape').value,c={type,coords:{},a:$('#lenA')?param('lenA'):'',b:$('#lenB')?param('lenB'):'',corner:$('#corner')?.value||''};
+ if(type==='custom')for(const q of PPT.anchors(current.d))c.coords[q.i]=[param('q'+q.i+'_0'),param('q'+q.i+'_1')];
+ const truth=PPT.truth(current.d,c);
+ if(!truth.length)throw Error('이 모양으로 채점할 수 있는 복귀 지점이 없어요. 복귀 중 표시한 지점이 있다면 좌표 직접 입력을 선택하세요.');
+ Object.assign(current,{setup:c,truth,key:$('#experiment').value.trim()});closeBox();render()
+}
+function tune(){
+ const {d,result:r,params:p}=current;
+ box('설정을 바꿔 다시 계산하기',hint('결과를 보고 설정을 조절하면 해당 코스에만 잘 맞을 수 있어요. 변경한 결과는 반복 실험 통계에서 제외해요.')+
+ '<div class="cols2">'+inputField('stride','한 걸음 길이 (m)',r.stride)+inputField('sigma','경로 허용 폭 (m)',p.mapSigma??.65)+inputField('count','입자 수',r.particles,'','numeric')+inputField('seed','난수 시드',p.seed??42,'','numeric')+'</div>'+
+ '<p class="note">허용 폭이 작을수록 갈 때의 경로를 더 강하게 따라가요. 입자는 가상의 위치 후보예요. 시드를 고정하면 같은 입력에서 같은 후보가 생성돼요.</p><div id="formError" role="alert"></div>'+
+ btn('apply','다시 계산하기','primary wide')+btn('default','기록값으로 복원 · '+meters(d.motion?.stride)+' / 256개'))
+}
+function applyTune(reset){
+ const p=reset?{}:{stride:PPT.num(param('stride')),mapSigma:PPT.num(param('sigma')),particles:PPT.num(param('count')),seed:PPT.num(param('seed'))};
+ const result=PPBench.run(current.d,p);Object.assign(current,{result,params:p});closeBox();render()
+}
+function issues(run){
+ const {d,result:r}=run;
+ const alerts=[...r.warnings,...PPT.observed(d).filter(s=>s.startsWith('수집 위치'))];
+ if(d.motion&&!d.motion.calibrationSteps&&!alerts.some(x=>x.includes('기기 설정값')))alerts.push('한 걸음 길이는 별도 실측 기록이 없는 값이에요.');
+ const s=PPM.stats(d);if(!d.synthetic&&s.limitedRate>0)alerts.push('수집 중 추적 제한 비율은 '+(s.limitedRate*100).toFixed(1)+'%예요.');
+ return alerts
+}
+const altered=r=>Object.keys(r.params).length>0;
+function comparison(){
+ const run=current,{d,result:r,truth:q}=run,sc=PPBench.score(r,q),alerts=issues(run);
+ const graded=q.length>0,end=q.findIndex(x=>x.end),ready=PPT.anchors(d).length>0&&Number.isFinite(d.motion?.initialHeading),motion=d.motion;
+ const max=Math.max(.01,...ids.map(id=>sc[id]?.rmse??0)),hasPdr=!!r.tracks.pdr;
+ const table=ids.map(id=>{
+  const s=sc[id];return '<div class="scoreLine '+id+'"><div><b>'+names[id]+'</b><small>'+details[id]+'</small></div><div class="scoreRead"><b>'+(!s?'제외':!graded?'—':meters(s.rmse))+'</b><div class="gauge"><i style="width:'+((s?.rmse||0)*100/max)+'%"></i></div></div></div>'
+ }).join('');
+ const detailTable='<div class="tableScroll"><table class="scoreTable"><thead><tr><th>복귀 구간</th>'+ids.map(k=>'<th>'+names[k]+'</th>').join('')+'</tr></thead><tbody>'+
+ [...q.map((x,i)=>[esc(x.name)+' 오차',k=>sc[k]?.errors[i]]),['평균 오차',k=>sc[k]?.mae],['최대 오차',k=>sc[k]?.max],['추정 이동 거리',k=>sc[k]?.length]].map(([n,f])=>'<tr><th>'+n+'</th>'+ids.map(k=>'<td>'+meters(f(k),false)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ const original=!!d.synthetic,changed=altered(run);
+ const infoLine=graded?'<p class="note">'+(original?'모의 기준점':'실측 기준점')+' '+q.length+'곳에서 계산한 <b>위치 오차(RMSE)</b>예요. 값이 작을수록 기준점에 가까워요.</p>':hint(ready?'실측값을 입력하면 네 방식의 오차가 표시돼요.':'복귀 지점과 처음 바라본 방향이 모두 있어야 채점할 수 있어요.',!ready);
+ const overview='<div class="intro"><div><h1>복귀 경로 비교</h1><p>한 번 걸은 기록으로 네 가지 위치 추정 방식을 비교해요.</p></div>'+btn('methods',icon('help',18)+'네 방식 이해하기','plain slim')+'</div>';
+ const status=alerts.length?'<div class="notices">'+hint(alerts.map(esc).join('<br>'),true)+'</div>':'';
+ const c=run.setup;
+ const label=graded?(c.type==='custom'?'직접 입력한 좌표':PPT.designs[c.type].name+' · '+[c.a,...(c.type==='straight'?[]:[c.b])].map(n=>Number(n)+' m').join(' + ')):'실측값 대기 중';
+ const save=(!original&&!changed)?btn('save',graded?'결과 저장':'미채점 기록 남기기',graded?'primary wide':'plain slim wide'):'';
+ const info='<section class="panel pad space scores"><div class="spread"><h2>기준점 위치 오차</h2>'+badge(changed?'설정 변경':original?'모의 결과':graded?'채점 완료':'미채점',changed||original?'warn':'')+'</div>'+infoLine+
+ (!graded&&ready?btn('course',icon('plus')+'실측값 입력','primary wide'):'')+
+ '<div>'+table+'</div><div class="spread refRow"><span class="note">'+esc(label)+'</span>'+(ready&&graded?btn('course','실측값 수정'):'')+'</div>'+save+
+ (changed?btn('default','기록값으로 복원','soft wide'):original&&!nativeMode?btn('open',icon('up',18)+'내 기록으로 분석하기','primary wide'):'')+
+ (graded&&!original&&!changed?'<p class="sm">'+(run.key?'실험 이름  ·  '+esc(run.key):'저장할 때 실험 이름을 정해 주세요.')+'</p>':'')+'</section>';
+ const origin=motion?.calibrationMeters?motion.calibrationMeters+' m ÷ '+motion.calibrationSteps+'걸음':'기기 설정값';
+ const diagnostics='<section class="panel pad space"><div class="spread"><h3>센서와 계산 설정</h3>'+(hasPdr?btn('tune','설정 변경'):'')+'</div><div class="cols2">'+
+ metric('복귀 걸음 수',hasPdr?r.stepCount+'걸음':'—')+metric('한 걸음 길이',meters(r.stride))+metric('동작 센서 표본',motion?motion.samples.toLocaleString()+'개':'—')+metric('센서 기록 끊김',motion?.samples?motion.gaps+'회':'—')+metric('위치 후보',r.tracks.pf?r.particles+'개':'—')+metric('후보 재추출',r.tracks.pf?r.resamples+'회':'—')+'</div>'+
+ '<div class="sm">'+(motion?'한 걸음 길이 · '+(changed?'직접 조정':esc(origin))+'<br>':'')+(r.tracks.pf?'평균 유효 후보 수 '+r.ess?.toFixed(1)+'개 · 허용 폭 '+(run.params.mapSigma??.65)+' m · 시드 '+(run.params.seed??42):'')+'</div></section>';
+ return overview+status+'<div class="grid comparison"><div id="plot"></div>'+info+
+ '<section class="panel pad space breakdown"><div class="spread"><h3>지점별 결과 <small>m</small></h3>'+(d.trial.length?btn('trace',icon('down',16)+'좌표 CSV','soft slim'):'')+'</div>'+detailTable+
+ '<p class="sm">복귀 시작점을 원점으로 맞춘 수평 오차예요. '+(end<0?'실제 출발점의 오차는 아직 확인할 수 없어요. ':'')+'PDR의 거리는 걸음 수에 한 걸음 길이를 곱한 값이에요. 나머지는 추정 위치를 이은 길이여서 폰을 흔들어도 늘 수 있어요.</p>'+
+ btn('space',icon('box')+'3D 공간과 왕복 오차 확인하기 '+icon('arrow',17),'soft wide')+'</section>'+diagnostics+'</div>'
+}
+function downloadTrack(){
+ const {name,truth,result:r,d,params}=current;
+ const byIndex=new Map(truth.map(x=>[x.i,x])),start=['source','file','t_sec','checkpoint','actual_right_m','actual_forward_m',...ids.flatMap(k=>[k+'_right_m',k+'_forward_m',k+'_error_m']),'stride_m','particles','map_sigma_m','seed','tuned'];
+ exportCSV((d.synthetic?'demo-':'')+'trajectory',[start,...r.times.map((t,i)=>{
+  const a=byIndex.get(i);
+  return [d.synthetic?'synthetic':'device',name,t,a?.name,a?.right,a?.forward,...ids.flatMap(k=>{const p=r.tracks[k]?.[i];return [p?.[0],p?.[1],a&&p?Math.hypot(a.right-p[0],a.forward-p[1]):null]}),r.stride,r.particles,params.mapSigma??.65,params.seed??42,altered(current)]
+ })])
+}
+
+</script>
+<script>
+'use strict';
+function commitLog(next){
+ const v=JSON.stringify(next);
+ if(next.length>150||new Blob([v]).size>490000)throw Error('저장 공간이 부족해요. 요약 CSV로 내보낸 뒤 불필요한 기록을 삭제해 주세요.');
+ try{
+  if(nativeMode)window.webkit.messageHandlers.store.postMessage(v);else localStorage.setItem(storeKey,v)
+ }catch{throw Error('기기 저장 공간을 사용할 수 없어요. 좌표 CSV를 내려받으세요.')}
+ records=next
+}
+function saveLog(){
+ const r=current;
+ if(r.d.synthetic||altered(r))throw Error('기본 설정을 쓴 기기 기록만 저장할 수 있어요.');
+ const old=records.find(x=>x.id===r.id);
+ box(old?'저장한 결과 수정':'결과 저장',inputField('logKey','같은 사람과 같은 코스에 같은 이름을 쓰세요.',r.key,'예시  삼성역 복도 · 동희','text')+
+ (r.truth.length?'':hint('채점하지 않은 시도도 남길 수 있어요. 오차 통계에서는 제외돼요.',true))+
+ '<div class="space"><h3>관찰자가 기록한 값 <small>선택</small></h3>'+inputField('manual','복귀 때 직접 센 걸음 수',old?.manual??'','재지 않았다면 비워 두세요','numeric')+
+ choices('arrival','‘출발점 근처예요’가 처음 떴나요?',Object.entries({unknown:'확인하지 않음',yes:'표시됨',no:'표시되지 않음'}).map(([a,t])=>opt(a,t,old?.arrival??'unknown')).join(''))+
+ '<div id="distanceRow" hidden>'+inputField('delta','처음 표시된 곳과 실제 A 사이 거리 (m)',old?.delta??'','예시  0.85')+'</div>'+
+ inputField('memo','현장 메모',old?.memo??'','예시  모퉁이에서 추적이 끊김','text')+'</div>'+
+ hint(old?'같은 기록이 있어요. 기존 채점값과 실험 이름을 교체하고 횟수는 유지해요.':'이 기기에 이름, 파일명, 실측값과 채점 요약을 저장해요. 원본 JSON은 별도로 보관하세요.')+
+ '<div id="formError" role="alert"></div>'+btn('store',old?'수정해서 저장':'저장하기','primary wide'))
+ $('#arrival').onchange=()=>{$('#distanceRow').hidden=$('#arrival').value!=='yes'};$('#arrival').onchange()
+}
+function storeLog(){
+ const r=current,key=$('#logKey').value.trim();
+ if(!key)throw Error('실험 이름을 입력하세요.');
+ const manual=param('manual')?PPT.num(param('manual')):null,arrival=$('#arrival').value,memo=$('#memo').value.trim();
+ const delta=arrival==='yes'&&param('delta')?PPT.num(param('delta')):null;
+ if(manual!==null&&(!Number.isInteger(manual)||manual<0||manual>10000))throw Error('직접 센 걸음 수는 0~10,000 사이 정수로 입력하세요.');
+ if(delta!==null&&!(delta>=0&&delta<=500))throw Error('처음 안내가 뜬 위치와 A 사이의 거리는 0~500 m 범위로 입력하세요.');
+ const sc=PPBench.score(r.result,r.truth),warn=issues(r);
+ if(!r.truth.length)warn.unshift('실측 기준점 미입력 · 미채점');
+ const quality=PPM.stats(r.d);
+ const auto=r.d.motion?.samples&&['limited','ok'].includes(r.d.motion?.status)&&r.d.trial.length&&r.d.motion?.trialStart!=null?r.result.stepCount:null;
+ const eligible=r.d.trialCompleted&&!r.d.interrupted&&r.truth.some(q=>q.end)&&ids.every(k=>sc[k])&&
+   !!r.d.motion?.calibrationSteps&&r.d.motion.status==='ok'&&!r.d.motion.gaps&&!PPM.stats(r.d).gaps&&!r.d.trial.some((t,i,a)=>i&&t[0]-a[i-1][0]>1);
+ const item={key,name:r.name,setup:r.setup,id:r.id,score:sc,refs:r.truth,manual,arrival,delta,memo,steps:auto,points:r.d.points.length,depthRate:quality.depthRate,limitedRate:quality.limitedRate,closure:quality.closure,completed:r.d.trialCompleted,interrupted:r.d.interrupted,stride:r.result.stride,warning:warn.join(' '),eligible,date:new Date().toISOString()};
+ commitLog([item,...records.filter(x=>x.id!==r.id)]);r.key=key;
+ closeBox();toast('실험 기록에 채점 결과를 저장했어요.');page='logs';render(true)
+}
+function logPage(){
+ const groups=new Map();
+ for(const r of records)if(r.eligible){
+  const group=JSON.stringify([r.key,r.setup.type,r.refs.map(q=>[q.right,q.forward,q.end]),r.stride]);
+  if(!groups.has(group))groups.set(group,[]);groups.get(group).push(r)
+ }
+ const aggregate=Array.from(groups.values()).map(g=>{
+  const r=g[0],m=ids.map(k=>{const a=g.map(x=>x.score[k].rmse).sort((a,b)=>a-b);return metric(names[k],meters((a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2))}).join('');
+  return '<div class="panel pad space"><div class="spread"><h3>'+esc(r.key)+'</h3>'+badge(g.length+'회'+(g.length<3?' · 반복 권장':''),g.length<3?'warn':'good')+'</div><p class="sm">'+esc(PPT.designs[r.setup.type].name)+' · '+r.refs.map(q=>'('+q.right+', '+q.forward+')').join(' → ')+' m · 한 걸음 '+meters(r.stride)+'</p><div class="metricRow">'+m+'</div></div>'
+ }).join('');
+ const intro='<div class="intro"><div><h1>실험 기록</h1><p>저장한 시도 '+records.length+'회 · 집계 포함 '+records.filter(r=>r.eligible).length+'회 · 개별 확인 '+records.filter(r=>!r.eligible).length+'회</p></div>'+(records.length?btn('report',icon('down',17)+'요약 CSV','primary slim'):'')+'</div>';
+ if(!records.length)return intro+'<div class="panel pad emptyLog">'+icon('list',32)+'<h2>아직 저장한 실험이 없어요</h2><p>아이폰 복귀 기록에 실측값을 입력한 뒤 결과를 저장하세요.</p>'+btn(!nativeMode&&current.d.synthetic?'open':'compare',!nativeMode&&current.d.synthetic?'JSON 파일 열기':'위치 비교로 가기','soft')+'</div>';
+ const entries=records.map((r,i)=>'<article class="panel pad space"><div class="spread"><div><h3>'+esc(r.key)+'</h3><small>'+esc(r.name)+' · '+esc(new Date(r.date).toLocaleString('ko-KR'))+'</small></div>'+btn('remove:'+i,'삭제','danger slim')+'</div><div class="metricRow">'+ids.map(k=>metric(names[k],meters(r.score[k]?.rmse))).join('')+'</div><div class="inline">'+badge(r.eligible?'집계 포함':'개별 확인',r.eligible?'good':'warn')+'<small>기준점 '+r.refs.length+'곳 · '+(r.steps==null?'걸음 기록 없음':r.steps+'걸음')+' · '+meters(r.stride)+'/걸음</small></div>'+
+ '<div class="sm">'+(r.manual!=null?'직접 센 걸음 '+r.manual+'회'+(r.steps==null?'':' · 차이 '+Math.abs(r.steps-r.manual)+'걸음')+'<br>':'')+
+ (r.arrival==='yes'?'도착 안내 표시 · A까지 '+meters(r.delta)+'<br>':r.arrival==='no'?'도착 안내 미표시<br>':'')+
+ (r.points!=null?'공간 점 '+r.points.toLocaleString()+'개 · 왕복 오차 '+meters(r.closure):'')+'</div>'+(r.memo?'<p>'+esc(r.memo)+'</p>':'')+(r.warning?hint(esc(r.warning),true):'')+'</article>').join('');
+ return intro+'<div class="space"><h2>코스별 위치 오차 중앙값</h2><p class="note">이름, 코스 형태, 실측 좌표와 한 걸음 길이가 같은 기록끼리 묶어요. 같은 조건으로 여러 번 걸은 뒤 중간값을 보세요. 완료한 복귀 중 도착점 실측, 한 걸음 길이 실측, 정상 동작 센서와 네 결과가 있고 위치 기록이 1초 넘게 끊기지 않은 경우만 집계해요.</p>'+(aggregate||hint('집계 조건을 충족한 기록이 없어요. 아래에서 각 기록의 상태를 확인하세요.'))+'<h2>회차별 위치 오차</h2>'+entries+'</div>'
+}
+function downloadReport(){
+ const header=['name','file','saved_utc','included','course','steps','stride_m','steps_manual','step_abs_error','arrival_notice','notice_distance_m','point_count','depth_ratio','limited_ratio','closure_m','completed','interrupted','notes','warnings','point','right_m','forward_m',...ids.flatMap(k=>[k+'_rmse_m',k+'_mae_m',k+'_max_m',k+'_length_m',k+'_point_error_m'])];
+ exportCSV('summary',[header,...records.flatMap(r=>(r.refs.length?r.refs:[{}]).map((q,i)=>[r.key,r.name,r.date,r.eligible,r.setup.type,r.steps,r.stride,r.manual,r.manual!=null&&r.steps!=null?Math.abs(r.manual-r.steps):null,r.arrival,r.delta,r.points,r.depthRate,r.limitedRate,r.closure,r.completed,r.interrupted,r.memo,r.warning,q.name,q.right,q.forward,...ids.flatMap(k=>{const s=r.score[k];return [s?.rmse,s?.mae,s?.max,s?.length,s?.errors[i]]})]))])
+}
+function render(top=false){
+ dispose?.();dispose=null;
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.act===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ const r=current;if(!r)return;
+ const bar=sourceBar();
+ if(page==='compare'){
+  app.innerHTML=bar+comparison();dispose=PPPlot.mount($('#plot'),r.result,r.truth)
+ }else if(page==='space'){
+  app.innerHTML=bar+'<div id="spatial"></div>';dispose=PPSpace.mount($('#spatial'),r.d)
+ }else if(page==='route'){
+  app.innerHTML=(exampleGraph?'<div class="sourceBar"><div class="row">'+badge('모의 데이터','warn')+'<strong>순환 복도 · 우회 실험 전용</strong></div><span class="sm">위치 비교의 경로와 별개예요.</span></div>':bar)+
+   '<div class="intro"><div><h1>경로 탐색</h1><p>'+(exampleGraph?'2번과 3번 사이를 막고 우회 거리가 어떻게 바뀌는지 확인해 보세요.':'갈 때 직접 걸은 구간만 연결해요. 한 줄로만 수집하면 막힌 길을 우회할 수 없어요.')+'</p></div>'+btn('swap',exampleGraph?'선택한 기록으로 보기':'순환 복도 예시 열기','plain slim')+'</div><div id="graph"></div>';
+  dispose=PPGraph.mount($('#graph'),exampleGraph?PPGraph.demo():r.d)
+ }else app.innerHTML=logPage();
+ if(top)window.scrollTo(0,0)
+}
+function fail(e){
+ const t=e instanceof Error?e.message:String(e);
+ if(modal.open&&$('#formError'))$('#formError').innerHTML=hint(esc(t),true);else box('확인이 필요해요',hint(esc(t),true)+btn('close','닫기','plain'))
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;
+ const [action,i]=b.dataset.act.split(':');
+ try{
+  if(['compare','space','route','logs'].includes(action)){page=action;render(true);return}
+  const events={help,close:closeBox,methods,open:()=>$('#scanInput').click(),course:editCourse,score:scoreNow,tune,
+   apply:()=>applyTune(false),default:()=>applyTune(true),trace:downloadTrack,save:saveLog,store:storeLog,report:downloadReport,
+   swap:()=>{exampleGraph=!exampleGraph;render(true)},
+   clear:()=>{Object.assign(current,{truth:[],setup:{...PPT.newSetup(current.d),a:'',b:''}});closeBox();render()},
+   remove:()=>box('저장한 결과를 지울까요?', '<p>'+esc(records[i].name)+'의 요약과 실측값을 삭제해요. 원본 파일은 그대로 남아요.</p>'+btn('delete:'+i,'이 기록 삭제','danger')+btn('close','취소','plain')),
+   delete:()=>{commitLog(records.filter((_,j)=>j!==Number(i)));closeBox();render()}};
+  events[action]?.()
+ }catch(e){fail(e)}
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='choose'){current=runs[+e.target.value];if(page!=='route')exampleGraph=!!current.d.synthetic;render()}
+});
+$('#scanInput').onchange=async e=>{const files=Array.from(e.target.files);e.target.value='';try{await readFiles(files)}catch(err){fail(err)}};
+function start(){
+ try{
+  const saved=JSON.parse(nativeMode?decode(window.localExperiment[2]):localStorage.getItem(storeKey)||'[]');
+  if(Array.isArray(saved))records=saved.filter(x=>x&&typeof x.id==='string'&&typeof x.key==='string'&&x.score&&x.setup&&Object.hasOwn(PPT.designs,x.setup.type)&&Array.isArray(x.refs)&&x.refs.every(q=>Number.isFinite(q.right)&&Number.isFinite(q.forward))).slice(0,150)
+ }catch{toast('이전에 저장한 실험 요약을 불러오지 못했어요.')}
+ if(nativeMode)document.querySelector('.headFile').hidden=true;
+ try{
+  current=nativeMode?setupRun(decode(window.localExperiment[0]),JSON.parse(decode(window.localExperiment[1]))):setupRun('ㄱ자 복도 · 15.5 m',PPT.demo());
+  runs=[current];exampleGraph=!!current.d.synthetic;render()
+ }catch(e){app.innerHTML='<div class="panel pad space"><h2>기록을 열 수 없어요</h2>'+hint(esc(e.message),true)+'<p>저장한 JSON의 형식과 센서 기록을 확인하세요.</p></div>'}
+}
+start();
+
+</script></body></html>
