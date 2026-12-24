@@ -23,7 +23,28 @@ let stored=true
 try{let raw=JSON.parse(localStorage.getItem(KEY));if(raw&&typeof raw==='object') Object.assign(st,raw)}catch{stored=false}
 let page=0,opened=new Set(),toastId,touch,tipTimer,scrollTimer,showReview='marks',recentTerms=[],lastPanel='',query='',observers=[],restoring=false,attempt=0
 const valid=n=>Number.isInteger(n)&&n>=1&&n<=lessons.length
-const toNum=()=>{const n=Number(location.hash.slice(1));return valid(n)?n:0}
+// The original basic record and its numeric URLs remain valid.
+const basicCourse=lessons
+st.advanced ||= {done:{},marks:{},notes:{},answers:{},scroll:{}}
+let deep=false, record=st, course=lessons, libraryDeep=false
+const levelLabel=mode=>mode?'심화':'기본'
+const chapterLink=(n,mode=deep)=>'#'+n+(mode?'-deep':'')
+function readRoute(hash){
+ const match=/^#(\d+)(-deep)?$/.exec(hash)
+ return match&&valid(+match[1])?{n:+match[1],mode:!!match[2]}:null
+}
+function switcher(mode,action){
+ return '<div class="levels" role="group" aria-label="학습 단계">'+[false,true].map(m=>'<button data-'+action+'="'+Number(m)+'" aria-pressed="'+(m===mode)+'">'+levelLabel(m)+'</button>').join('')+'</div>'
+}
+function formula(t){
+ return esc(t).replace(/⟨([^⟩/]+)\/([^⟩]+)⟩/g,(_,top,base)=>'<span class="fraction"><span>'+top+'</span><span class="sr"> 나누기 </span><span>'+base+'</span></span>')
+}
+function steps(title,rows){
+ return '<div class="derivation"><h3>'+rich(title)+'</h3><ol>'+rows.map(row=>{
+  const [label,expr,why]=row.split('¦')
+  return '<li><span>'+rich(label)+'</span><div class="formula">'+formula(expr)+'</div><p>'+rich(why)+'</p></li>'
+ }).join('')+'</ol></div>'
+}
 function notify(msg){clearTimeout(toastId);$('#notice').textContent=msg;$('#notice').hidden=false;toastId=setTimeout(()=>$('#notice').hidden=true,2400)}
 function save(){
  try{localStorage.setItem(KEY,JSON.stringify(st));stored=true}catch{if(stored)notify('이 브라우저에서 저장할 수 없어 이번 창에서만 유지됩니다.');stored=false}
@@ -40,19 +61,21 @@ function rich(text){
  return esc(text).replace(/\[([^\]]+)\]/g,(_,k)=>'<button type="button" class="term" data-term="'+k+'" aria-haspopup="dialog">'+k+'</button>')
 }
 function progress(){
- const count=Object.keys(st.done).filter(n=>st.done[n]).length
+ $('#progressTitle').textContent=levelLabel(deep)+' 진도'
+ $('#finished').setAttribute('aria-label',levelLabel(deep)+' 학습 완료 수')
+ const count=Object.keys(record.done).filter(n=>record.done[n]).length
  $('#finished').value=count;$('#percent').innerHTML='<b>'+count+'</b> / 32강'
  const btn=$('[data-act="finish"]')
- if(btn){btn.setAttribute('aria-pressed',!!st.done[page]);btn.innerHTML=ic(st.done[page]?'done':'check')+(st.done[page]?'학습 완료됨':'학습 완료');btn.className=st.done[page]?'secondary yes':'primary'}
- $('#savepage')?.setAttribute('aria-pressed',!!st.marks[page])
- $('[data-act=note]')?.setAttribute('aria-pressed',!!st.notes[page]?.trim())
+ if(btn){btn.setAttribute('aria-pressed',!!record.done[page]);btn.innerHTML=ic(record.done[page]?'done':'check')+(record.done[page]?'학습 완료됨':'학습 완료');btn.className=record.done[page]?'secondary yes':'primary'}
+ $('#savepage')?.setAttribute('aria-pressed',!!record.marks[page])
+ $('[data-act=note]')?.setAttribute('aria-pressed',!!record.notes[page]?.trim())
 }
 function toc(center=false){
  let s=''
  groups.forEach(([a,z,name],i)=>{
   const show=opened.has(i)
   s+='<section class="group"><button class="part '+(group(page)===i?'current':'')+'" data-group="'+i+'" aria-controls="pg'+i+'" aria-expanded="'+show+'"><em>'+pad(i+1)+'</em>'+name+ic('down')+'</button><div class="lessons" id="pg'+i+'" '+(!show?'hidden':'')+'>'
-  for(let n=a;n<=z;n++)s+='<a class="lesson" href="#'+n+'" '+(n===page?'aria-current="page"':'')+'><small>'+pad(n)+'</small><span>'+esc(lessons[n-1].name)+'</span>'+(st.done[n]?'<span class="done" aria-label="학습 완료">'+ic('check')+'</span>':st.marks[n]?ic('save'):'')+'</a>'
+  for(let n=a;n<=z;n++)s+='<a class="lesson" href="'+chapterLink(n)+'" '+(n===page?'aria-current="page"':'')+'><small>'+pad(n)+'</small><span>'+esc(lessons[n-1].name)+'</span>'+(record.done[n]?'<span class="done" aria-label="학습 완료">'+ic('check')+'</span>':record.marks[n]?ic('save'):'')+'</a>'
   s+='</div></section>'
  })
  $('#toc').innerHTML=s
@@ -69,26 +92,26 @@ function navmenu(open){
  $('#main').inert=open;$('#top').inert=open;$('#navfoot').inert=open
 }
 function bookmark(){
- st.marks[page]=!st.marks[page];save();progress();toc()
- notify(!stored?'이 창에서만 유지됩니다.':st.marks[page]?'내 서재에 북마크를 추가했어요.':'북마크를 해제했어요.')
+ record.marks[page]=!record.marks[page];save();progress();toc()
+ notify(!stored?'이 창에서만 유지됩니다.':record.marks[page]?'내 서재에 북마크를 추가했어요.':'북마크를 해제했어요.')
 }
 function updateQuiz(){
- const [q,answers,c,why]=lessons[page-1].quiz,k=st.answers[page],answered=k!=null
+ const [q,answers,c,why,feedback]=course[page-1].quiz,k=record.answers[page],answered=k!=null
  $('.answers').innerHTML=answers.map((a,i)=>'<button data-answer="'+i+'" aria-pressed="'+(k===i)+'" class="'+(k===i?(k===c?'yes':'no'):'')+'"><small>'+(k===i?ic(k===c?'check':'close'):String.fromCharCode(65+i))+'</small>'+esc(a)+'</button>').join('')
  $('.explain').hidden=!answered
- $('.explain').innerHTML=answered?'<strong class="'+(k===c?'yes':'no')+'">'+(k===c?'정답이에요.':'다시 생각해 볼까요?')+'</strong>'+esc(why):''
+ $('.explain').innerHTML=answered?'<strong class="'+(k===c?'yes':'no')+'">'+(k===c?'정답이에요.':'다시 생각해 볼까요?')+'</strong>'+(feedback?'<div>'+esc(feedback[k])+'</div>'+(k===c?'<div class="solution">'+esc(why)+'</div>':'<details class="solution"><summary>정답과 풀이 보기</summary><p>'+String.fromCharCode(65+c)+'. '+esc(answers[c])+'</p>'+esc(why)+'</details>'):esc(why)):''
  $('#retry').hidden=!answered
 }
 function wantScroll(){
  if(!page||restoring)return
- st.scroll[page]=Math.max(0,Math.round(window.scrollY))
+ record.scroll[page]=Math.max(0,Math.round(window.scrollY))
 }
-function go(n){
+function go(n,mode=deep){
  if(!valid(n))return
  if($dlg.open)$dlg.close()
  navmenu(false)
- if(page===n){window.scrollTo(0,0);return}
- wantScroll();save();location.hash=n
+ if(page===n&&mode===deep){window.scrollTo(0,0);return}
+ wantScroll();save();location.hash=chapterLink(n,mode)
 }
 function mount(f){
  const doc=f.contentDocument
@@ -99,27 +122,38 @@ function mount(f){
  doc.addEventListener('keydown',e=>{if(e.target===doc.body)shortcuts(e)})
  size()
 }
-function render(n,initial=false){
+function render(n,initial=false,mode=deep){
  if(page&&!initial)wantScroll()
  observers.forEach(x=>x.disconnect());observers=[]
- const old=group(page);page=n;st.current=n
+ const old=group(page);page=n;st.current=n;st.mode=deep=mode
+ record=deep?st.advanced:st
+ course=deep?deepLessons:lessons
+ $art.dataset.level=deep?'deep':'basic'
+ $('.brand').href=chapterLink(1)
  navmenu(false);if($dlg.open)$dlg.close()
  if(old!==group(n))opened=new Set([group(n)]);else opened.add(group(n))
- const l=lessons[n-1],i=group(n)
- document.title=pad(n)+'  '+l.name+' | PathPass'
+ const l=course[n-1],i=group(n)
+ document.title=pad(n)+'강 '+levelLabel(deep)+' | '+l.name+' | PathPass'
  let html='<div class="chapter-head"><div class="trail"><b>STEP '+pad(n)+'</b><i></i><span>'+esc(l.en)+'</span></div><div class="pageops"><button class="pagebutton" id="savepage" aria-label="북마크" title="북마크" data-act="mark">'+ic('save')+'</button><button class="pagebutton" data-act="note" title="메모" aria-label="메모">'+ic('note')+'</button></div></div><h1>'+esc(l.title)+'</h1>'
- l.blocks.forEach(([kind,t,body],idx)=>{
+ html+='<div class="level-row">'+switcher(deep,'level')+'<span>'+(deep?'원리와 응용 문제':'개념과 기초 문제')+'</span></div>'
+ l.blocks.forEach(([kind,t,body,...more],idx)=>{
     if(kind==='p')html+='<p'+(!idx?' class="lead"':'')+'>'+rich(t)+'</p>'
     else if(kind===':')html+='<h2>'+rich(t)+'</h2>'
+    else if(kind==='>')html+=steps(t,[body,...more])
+    else if(kind==='^')html+='<div class="math"><strong class="formula">'+formula(t)+'</strong><p>'+rich(body)+'</p></div>'
+    else if(kind==='@'&&t==='triangles')html+='<figure class="figure">'+triangleLab()+'<figcaption class="labcap">'+ic('hand')+'<span>'+rich(body)+'</span></figcaption></figure>'
     else if(kind==='@')html+='<figure class="figure">'+(t==='scan'?scanner():'<div class="labbox"><iframe title="'+esc(body)+'" src="labs/'+t+'.html" data-lab="'+t+'"></iframe></div>')+'<figcaption class="labcap">'+ic('hand')+'<span>'+rich(body)+'</span></figcaption></figure>'
     else html+='<div class="'+(kind==='='?'math':'aside')+'"><strong>'+rich(t.trim())+'</strong><p>'+rich(body)+'</p></div>'
  })
- html+='<section id="quiz" class="quiz"><div class="eyebrow">'+ic('quiz')+' 이해도 확인</div><h2>'+esc(l.quiz[0])+'</h2><div class="answers"></div><div class="explain" aria-live="polite"></div><button class="textbtn" id="retry" data-act="retry">다시 풀기</button></section><div class="study-strip"><button data-act="note" class="textbtn">'+ic('note')+' 이 강에 메모하기</button><button data-act="finish"></button></div>'
- $art.innerHTML=html;progress();toc(true);updateQuiz()
+ html+='<section id="quiz" class="quiz"><div class="eyebrow">'+ic('quiz')+(deep?' 심화 응용 문제':' 기본 이해도 확인')+'</div><h2>'+esc(l.quiz[0])+'</h2>'+(deep?'<details class="hint"><summary>힌트 보기</summary><p>'+esc(l.quiz[5])+'</p></details>':'')+'<div class="answers"></div><div class="explain" aria-live="polite"></div><button class="textbtn" id="retry" data-act="retry">다시 풀기</button></section><div class="study-strip"><button data-act="note" class="textbtn">'+ic('note')+' 이 강에 메모하기</button><button data-act="finish"></button></div>'
+ html+='<a class="other-level" href="'+chapterLink(n,!deep)+'"><span>'+pad(n)+'강 '+levelLabel(!deep)+(deep?' 다시 보기':' 이어서 보기')+'</span><b>'+esc((deep?lessons:deepLessons)[n-1].title)+'</b></a>'
+ $art.innerHTML=html
+ if($('#rayLab')) connectTriangleLab($('#rayLab'))
+ progress();toc(true);updateQuiz()
  $('[data-act=prev]').disabled=n===1
  $('[data-act=next]').textContent=n===32?'학습 기록':'다음 강'
  $('#pagenum').textContent=pad(page)
- const pos=initial?st.scroll[page]||0:0
+ const pos=initial?record.scroll[page]||0:0
  restoring=true;let gen=++attempt
  window.scrollTo(0,0)
  if(!initial){$art.focus({preventScroll:true});if(window.matchMedia('(prefers-reduced-motion: no-preference)').matches&&$art.animate)$art.animate([{opacity:.54,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:185})}
@@ -129,7 +163,7 @@ function render(n,initial=false){
  fs.forEach(f=>{
   f.addEventListener('load',()=>{if(!f.isConnected)return;mount(f);if(++loaded===fs.length)requestAnimationFrame(back)},{once:true})
  })
- if(!pos)back()
+ if(!pos||!fs.length)back()
  else setTimeout(back,1500)
  save();hideTip()
 }
@@ -147,8 +181,9 @@ function matches(v,q){
  const clean=x=>x.toLowerCase().replace(/\s|[·()]/g,'')
  return clean(String(v)).includes(clean(q))
 }
-function lessonResult(n,sub){
- return '<a class="result" href="#'+n+'"><span>'+pad(n)+'　'+esc(lessons[n-1].name)+'</span><small>'+esc(sub||lessons[n-1].title)+'</small></a>'
+function lessonResult(n,sub,mode=deep){
+ const lesson=(mode?deepLessons:lessons)[n-1]
+ return '<a class="result" href="'+chapterLink(n,mode)+'"><span>'+pad(n)+'강 '+levelLabel(mode)+'　'+esc(lesson.name)+'</span><small>'+esc(sub||lesson.title)+'</small></a>'
 }
 function searchPanel(which,q=''){
  lastPanel=which;recentTerms=[];query=q
@@ -159,10 +194,11 @@ function searchPanel(which,q=''){
  input.value=q
  function filter(){
   query=input.value.trim();let view=''
-  const a=d?[]:lessons.map((l,i)=>[l,i+1]).filter(([l,n])=>!query||Number(query)===n||matches([l.title,l.name,l.en,...j?[]:l.blocks.flat()].join(' '),query))
+  const modes=!j&&query?[deep,!deep]:[deep]
+  const a=d?[]:modes.flatMap(mode=>(mode?deepLessons:lessons).map((l,i)=>[l,i+1,mode])).filter(([l,n])=>!query||Number(query)===n||matches([l.title,l.name,l.en,...(j?[]:[...l.blocks.flat(),l.quiz[0]])].join(' '),query))
   const b=j?[]:Object.values(terms).filter(entry=>!query||matches(entry.slice(0,d?5:4).join(' '),query)).sort((a,b)=>Number(matches(b[0],query))-Number(matches(a[0],query))||a[0].localeCompare(b[0],'ko'))
   const termList=b.length?'<p class="small">용어 '+b.length+'개</p>'+b.map(([k,ko,en,def])=>'<button class="result" data-term="'+esc(k)+'"><span>'+esc(termName(k))+'</span><small>'+esc(def)+'</small></button>').join(''):''
-  const body=a.length?'<p class="small">본문 '+a.length+'강</p>'+a.map(([l,n])=>lessonResult(n)).join(''):''
+  const body=a.length?'<p class="small">본문 '+a.length+'강</p>'+a.map(([l,n,mode])=>lessonResult(n,null,mode)).join(''):''
   view=b.length&&query&&b.length<6?termList+body:body+termList
   $('#hits').innerHTML=view||'<p class="small">일치하는 항목이 없습니다. 다른 표현을 입력해 보세요.</p>'
  }
@@ -173,12 +209,12 @@ function termPanel(k,back=false){
  if(!$dlg.open){lastPanel='';recentTerms=[];query=''}
  if(!back)recentTerms.push(k)
  const [_,ko,en,def,how,ex,limit,rel]=terms[k]
- const linked=lessons.flatMap((l,i)=>JSON.stringify(l.blocks).includes('['+k+']')?[i+1]:[])
+ const linked=[deep,!deep].flatMap(m=>(m?deepLessons:lessons).flatMap((l,i)=>JSON.stringify(l.blocks).includes('['+k+']')?[lessonResult(i+1,null,m)]:[]))
  const label=recentTerms.length>1?'이전 개념':lastPanel?'검색 결과':'용어 목록'
  let s='<div class="infoBody"><button class="textbtn" data-act="backterm">'+ic('list')+label+'</button><h2>'+esc(termName(k))+'</h2><div class="concept">'+esc(en)+'</div><p>'+esc(def)+'</p>'
  for(const [header,t] of [['작동 원리',how],['실내에서의 예',ex],['헷갈리기 쉬운 점',limit]])s+='<h3>'+header+'</h3><p>'+esc(t)+'</p>'
  s+='<h3>연결되는 개념</h3><div class="pills">'+rel.filter(r=>terms[r]).map(r=>'<button data-term="'+esc(r)+'">'+esc(r)+'</button>').join('')+'</div>'
- if(linked.length)s+='<h3>관련 강의</h3>'+linked.map(n=>lessonResult(n)).join('')
+ if(linked.length)s+='<h3>관련 강의</h3>'+linked.join('')
  panel('용어 해설',s+'</div>','term')
 }
 function pref(){
@@ -191,27 +227,31 @@ function pref(){
  panel('읽기 설정',content+'<p class="small">키보드 좌우 방향키로 강을 넘기고 ⌘ K 또는 Ctrl K로 검색할 수 있습니다.</p>','prefs')
 }
 function note(){
- panel(pad(page)+'강 메모','<h3>'+esc(lessons[page-1].name)+'</h3><textarea maxlength="8000" aria-label="강의 메모" placeholder="내 말로 설명하거나, 다시 확인할 점을 적어 보세요."></textarea><div class="notehead"><div class="small" id="saved"></div><button class="primary" data-act="close">완료</button></div>','note')
+ panel(pad(page)+'강 '+levelLabel(deep)+' 메모','<h3>'+esc(lessons[page-1].name)+'</h3><textarea maxlength="8000" aria-label="강의 메모" placeholder="내 말로 설명하거나, 다시 확인할 점을 적어 보세요."></textarea><div class="notehead"><div class="small" id="saved"></div><button class="primary" data-act="close">완료</button></div>','note')
  const input=$('textarea')
- input.value=st.notes[page]||'';input.setSelectionRange(input.value.length,input.value.length)
+ input.value=record.notes[page]||'';input.setSelectionRange(input.value.length,input.value.length)
  const status=()=>$('#saved').textContent=stored?'이 브라우저에 자동 저장':'현재 창에서만 유지됩니다.'
- status();input.oninput=()=>{st.notes[page]=input.value;save();status();progress()}
+ status();input.oninput=()=>{record.notes[page]=input.value;save();status();progress()}
 }
-function review(tab=showReview){
+function review(tab=showReview,mode=deep){
+ libraryDeep=mode
+ const record=mode?st.advanced:st, lessons=mode?deepLessons:basicCourse
  showReview=tab
- const correct=lessons.filter((l,i)=>st.answers[i+1]===l.quiz[2]).length
- const count=lessons.filter((l,i)=>st.done[i+1]).length
- const items=lessons.map((l,i)=>i+1).filter(n=>tab==='marks'?st.marks[n]:tab==='notes'?st.notes[n]?.trim():tab==='quiz'?st.answers[n]!=null&&st.answers[n]!==lessons[n-1].quiz[2]:!st.done[n])
+ const correct=lessons.filter((l,i)=>record.answers[i+1]===l.quiz[2]).length
+ const count=lessons.filter((l,i)=>record.done[i+1]).length
+ const items=lessons.map((l,i)=>i+1).filter(n=>tab==='marks'?record.marks[n]:tab==='notes'?record.notes[n]?.trim():tab==='quiz'?record.answers[n]!=null&&record.answers[n]!==lessons[n-1].quiz[2]:!record.done[n])
  const empty={marks:'각 강의 북마크 아이콘을 누르면 여기에 모입니다.',notes:'연필 아이콘으로 남긴 메모가 여기에 모입니다.',quiz:'현재 다시 풀 오답이 없습니다.',todo:'32강을 모두 읽었어요. 수고하셨습니다.'}
- let html='<h3>학습 완료 '+count+' / 32강</h3><p class="small">퀴즈 '+Object.values(st.answers).filter(x=>x!=null).length+'개 풀이, 현재 '+correct+'개 정답</p><div class="pills">'
+ let html=switcher(mode,'library')+'<h3>'+levelLabel(mode)+' 학습 완료 '+count+' / 32강</h3><p class="small">퀴즈 '+Object.values(record.answers).filter(x=>x!=null).length+'개 풀이, 현재 '+correct+'개 정답</p><div class="pills">'
  for(const [key,title] of [['marks','북마크'],['notes','메모'],['quiz','오답'],['todo','남은 강']])html+='<button data-tab="'+key+'" aria-pressed="'+(tab===key)+'">'+title+'</button>'
  html+='</div>'
  if(!items.length)html+='<p class="small">'+empty[tab]+'</p>'
- for(const n of items)html+='<button class="result" data-review="'+n+'"><span>'+pad(n)+'　'+esc(lessons[n-1].name)+'</span><small>'+esc(tab==='quiz'?lessons[n-1].quiz[0]:tab==='notes'?st.notes[n].slice(0,105):lessons[n-1].title)+'</small></button>'
+ for(const n of items)html+='<button class="result" data-review="'+n+'"><span>'+pad(n)+'　'+esc(lessons[n-1].name)+'</span><small>'+esc(tab==='quiz'?lessons[n-1].quiz[0]:tab==='notes'?record.notes[n].slice(0,105):lessons[n-1].title)+'</small></button>'
  panel('내 서재',html+'<p class="small">학습 기록은 지금 쓰는 브라우저에 저장됩니다. 사이트 데이터를 지우면 사라집니다.</p>','review')
 }
 function sources(){
  const refs=[
+ ['02–04','OpenCV','카메라의 투영식과 초점거리','https://docs.opencv.org/4.13.0/d9/d0c/group__calib3d.html'],
+ ['13','Kalman Filter','1차원 칼만 필터의 가중치와 분산','https://www.kalmanfilter.net/kalman1d.html'],
  ['01–07','Apple','ARKit의 공간 추적','https://developer.apple.com/documentation/arkit/understanding-world-tracking'],
  ['02–04','Apple','깊이 지도에서 점 구름 만들기','https://developer.apple.com/documentation/arkit/displaying-a-point-cloud-using-scene-depth'],
  ['09–10','NetworkX','A* 알고리즘과 휴리스틱','https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.astar.astar_path.html'],
@@ -232,10 +272,10 @@ const actions={
   outline:()=>navmenu(true),'close-rail':()=>{navmenu(false);$('#hamb').focus()},
   expand:()=>{opened=opened.size===groups.length?new Set():new Set(groups.map((g,i)=>i));toc()},
   prev:()=>go(page-1),next:()=>page<32?go(page+1):review('todo'),mark:bookmark,note,
-  finish:()=>{st.done[page]=!st.done[page];save();progress();toc();notify(st.done[page]?(Object.values(st.done).filter(Boolean).length===32?'32강을 모두 읽었어요!':pad(page)+'강 학습을 완료했어요.'):'완료 표시를 해제했어요.')},
+  finish:()=>{record.done[page]=!record.done[page];save();progress();toc();notify(record.done[page]?(Object.values(record.done).filter(Boolean).length===32?levelLabel(deep)+' 32강을 모두 읽었어요!':pad(page)+'강 '+levelLabel(deep)+' 학습을 완료했어요.'):'완료 표시를 해제했어요.')},
   search:()=>searchPanel('search'),dictionary:()=>searchPanel('dictionary'),jump:()=>searchPanel('jump'),
   review:()=>review(),backterm:()=>{recentTerms.pop();if(recentTerms.length)termPanel(recentTerms.at(-1),true);else searchPanel(lastPanel||'dictionary',query)},
-  prefs:pref,sources,close:()=>$dlg.close(),retry:()=>{delete st.answers[page];save();updateQuiz();$('.answers button').focus({preventScroll:true})}
+  prefs:pref,sources,close:()=>$dlg.close(),retry:()=>{delete record.answers[page];save();updateQuiz();$('.answers button').focus({preventScroll:true})}
 }
 document.addEventListener('click',e=>{
  const o=e.target.closest('a,button')
@@ -245,8 +285,8 @@ document.addEventListener('click',e=>{
    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$dlg.close()
  }
  if(!o)return
- if(o.matches('a[href^="#"]')&&valid(Number(o.hash.slice(1)))&&!e.metaKey&&!e.ctrlKey){
-   e.preventDefault();go(Number(o.hash.slice(1)));return
+ if(o.matches('a[href^="#"]')&&readRoute(o.hash)&&!e.metaKey&&!e.ctrlKey){
+   e.preventDefault();const dest=readRoute(o.hash);go(dest.n,dest.mode);return
  }
  const d=o.dataset
  if(d.act&&actions[d.act])return actions[d.act]()
@@ -256,19 +296,21 @@ document.addEventListener('click',e=>{
   if(opened.has(i))opened.delete(i);else opened.add(i)
   toc();$('[data-group="'+i+'"]').focus({preventScroll:true})
  }
- if(d.answer!=null){st.answers[page]=+d.answer;save();updateQuiz();$('[data-answer="'+d.answer+'"]').focus({preventScroll:true})}
+ if(d.answer!=null){record.answers[page]=+d.answer;save();updateQuiz();$('[data-answer="'+d.answer+'"]').focus({preventScroll:true})}
  if(d.target!=null){
   $('#scan').dataset.aim=d.target
   all('[data-target]').forEach(b=>b.setAttribute('aria-pressed',b===o))
   $('#ns').textContent=+d.target?'40 ns':'20 ns';$('#met').textContent=$('#distance').textContent=+d.target?'6 m':'3 m'
  }
- if(d.tab)return review(d.tab)
+ if(d.level!=null){if(!!+d.level!==deep)go(page,!!+d.level);return}
+ if(d.library!=null)return review(showReview,!!+d.library)
+ if(d.tab)return review(d.tab,libraryDeep)
  if(d.review){
    const tab=showReview,n=+d.review
-   if(n===page){$dlg.close();if(tab==='quiz')$('#quiz').scrollIntoView();else if(tab==='notes')note();else window.scrollTo(0,0)}
+   if(n===page&&libraryDeep===deep){$dlg.close();if(tab==='quiz')$('#quiz').scrollIntoView();else if(tab==='notes')note();else window.scrollTo(0,0)}
    else{
     window.addEventListener('hashchange',()=>{if(tab==='notes')note();if(tab==='quiz'){const focus=()=>$('#quiz')?.scrollIntoView();focus();const fs=all('iframe');for(const f of fs)f.addEventListener('load',()=>{if(n===page)requestAnimationFrame(focus)},{once:true})}},{once:true})
-    go(n)
+    go(n,libraryDeep)
    }
  }
  if(d.pref){
@@ -314,9 +356,12 @@ window.addEventListener('scroll',()=>{
 },{passive:true})
 window.addEventListener('pagehide',()=>{wantScroll();save()})
 window.addEventListener('resize',()=>{if(innerWidth>930&&document.body.classList.contains('menu'))navmenu(false)})
-window.addEventListener('hashchange',()=>{const n=toNum();if(n&&n!==page)render(n)})
+window.addEventListener('hashchange',()=>{
+ const route=readRoute(location.hash)
+ if(route&&(route.n!==page||route.mode!==deep))render(route.n,false,route.mode)
+})
 history.scrollRestoration='manual'
-const initial=toNum()||(valid(st.current)?st.current:1)
-if(toNum()!==initial)history.replaceState(null,'','#'+initial)
-render(initial,true)
+const initial=readRoute(location.hash)||{n:valid(st.current)?st.current:1,mode:!!st.mode}
+if(!readRoute(location.hash))history.replaceState(null,'',chapterLink(initial.n,initial.mode))
+render(initial.n,true,initial.mode)
 if(!stored)notify('학습 기록은 이 창에서만 유지됩니다.')

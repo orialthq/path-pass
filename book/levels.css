@@ -1,0 +1,52 @@
+.level-row,.levels,.rayTitle,.rayPresets,.rayKey{display:flex;align-items:center}
+.level-row{gap:16px;margin:0 0 23px}.level-row>span{color:var(--quiet);font-size:.91rem}
+.levels{width:fit-content;border-radius:12px;padding:4px;gap:4px;background:var(--rail);border:1px solid var(--line)}
+.levels button{padding:7px 23px;min-height:36px;border-radius:8px;font-size:.94rem;color:var(--quiet);font-weight:640}
+.levels button[aria-pressed=true]{background:var(--action);color:white;box-shadow:0 1px 3px var(--shadow)}
+.levels button:not([aria-pressed=true]):hover{background:var(--active);color:var(--accent)}
+.panelcontent .levels{margin-bottom:20px}.other-level{display:grid;gap:7px;padding:20px 2px;margin-top:29px;border-top:1px solid var(--line);line-height:1.55}
+.other-level span{font-size:.89rem;font-weight:620;color:var(--accent)}.other-level b{font-size:var(--reading)}
+.hint,.solution{font-size:calc(var(--reading)*.92);color:var(--body);line-height:1.7}.hint{margin:0 0 16px}.solution{margin-top:11px}
+.hint p,.solution p{margin:6px 0;font-size:inherit}.hint summary,.solution summary{cursor:pointer;width:fit-content;padding:6px 0;font-size:.95rem;color:var(--accent);font-weight:620}
+.sr{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
+.derivation{border:1px solid var(--line);margin:26px 0;border-radius:14px;padding:21px 24px;background:var(--bg)}
+.derivation h3{letter-spacing:-.025em;font-size:calc(var(--reading)*1.04);line-height:1.54}
+.derivation ol{counter-reset:row;margin:20px 0 0;padding:0;list-style:none}
+.derivation li{counter-increment:row;padding-left:43px;position:relative}
+.derivation li:not(:last-child){padding-bottom:24px}
+.derivation li::before{content:counter(row);position:absolute;left:0;top:0;width:29px;height:29px;display:grid;place-items:center;background:var(--active);color:var(--accent);border-radius:50%;font-size:.87rem;font-weight:670}
+.derivation li:not(:last-child)::after{content:"";width:1px;position:absolute;top:34px;bottom:5px;left:14px;background:var(--line)}
+.derivation li>span{font-size:.93rem;font-weight:620;color:var(--quiet);line-height:29px}
+.formula{font-family:"Cambria Math","STIX Two Math",var(--sans);font-weight:650;letter-spacing:0;font-size:calc(var(--reading)*1.15);line-height:1.75;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.derivation .formula{margin-top:4px;color:var(--ink)}.math .formula{font-size:calc(var(--reading)*1.17);line-height:1.8}
+.fraction{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.32;margin:3px .11em;max-width:100%}
+.fraction span:first-child{padding:0 .24em .1em;border-bottom:1.6px solid currentColor}.fraction span:last-child{padding:.1em .24em 0}
+.derivation p,.rayCalc p{font-size:calc(var(--reading)*.94);line-height:1.76;margin:5px 0 0}
+#rayLab{--rayAcross:#b6530d;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-variant-numeric:tabular-nums}
+[data-theme=dark] #rayLab{--rayAcross:#ffaf67}
+.rayTitle{justify-content:space-between;padding:16px 20px;font-size:1.02rem;gap:6px}.rayTitle button{color:var(--accent);min-height:35px}
+.rayDiagrams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:radial-gradient(var(--dot) .8px,transparent 1px) 0 0/16px 16px,var(--rail);text-align:center;border-block:1px solid var(--line)}
+.rayDiagrams>div{padding:16px 5px}.rayDiagrams>div+div{border-left:1px solid var(--line)}.rayDiagrams h3{font-size:.94rem;letter-spacing:-.02em}
+.rayDiagrams h3 small{font-size:.85rem;font-weight:520;color:var(--quiet)}
+.rayDiagrams svg{width:100%;display:block;max-width:310px;margin:4px auto}
+.rayKey{font-size:.9rem;justify-content:center;flex-wrap:wrap;gap:6px 16px}
+.rayKey b{color:var(--accent)}.rayKey b+b{color:var(--rayAcross)}
+.rayPanel{padding:18px 22px}.rayPresets{gap:6px;flex-wrap:wrap;justify-content:center;margin:16px 0 12px}
+.rayPresets button{padding:8px 12px;border:1px solid var(--line);font-size:.88rem;border-radius:9px}
+.rayPresets button:hover{background:var(--rail)}.rayNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;font-size:.89rem;line-height:1.6;color:var(--quiet)}
+.rayNumbers div+div{border-left:1px solid var(--line)}.rayNumbers b{display:block;color:var(--ink);font-size:1.2rem}.rayNumbers div:last-child b{color:var(--rayAcross)}
+.rayControl{display:grid;grid-template-columns:112px 1fr 84px;align-items:center;gap:10px;font-size:.95rem;min-height:42px}
+.rayControl output{text-align:right;font-weight:640}.rayControl input{min-width:0;width:100%;height:26px;margin:0;accent-color:var(--accent);cursor:pointer}
+.rayCalc{border-top:1px solid var(--line);padding:16px 0 0;margin-top:14px}.rayCalc>div{font-size:.89rem;color:var(--quiet);margin-bottom:7px}
+.rayCalc .formula{display:block;color:var(--accent);font-size:calc(var(--reading)*1.1)}
+@media(max-width:640px){
+.level-row{gap:12px;margin:15px 0 19px}.level-row>span{font-size:.84rem}.levels button{font-size:.915rem;min-height:38px;padding:6px 18px}
+.rayTitle,.rayPanel{padding:11px 12px}.rayTitle strong{font-size:.93rem}.rayDiagrams h3{font-size:.82rem}.rayDiagrams h3 small{display:none}
+.rayDiagrams>div{padding:12px 0}.rayDiagrams svg text{font-size:18px}.rayKey{flex-direction:column;gap:3px;font-size:.796rem}
+.rayControl{gap:6px;font-size:.86rem;grid-template-columns:86px minmax(0,1fr) 66px}
+.rayNumbers{font-size:.768rem}.rayNumbers b{font-size:1rem}.rayPresets{display:grid;grid-template-columns:1fr 1fr}
+.rayPresets button{font-size:.85rem;padding:9px 3px}.rayCalc .formula{font-size:min(4.4vw,var(--reading))}
+.derivation{padding:18px 14px}.derivation li{padding-left:34px}.derivation p{font-size:calc(var(--reading)*.94)}.derivation li::before{height:25px;width:25px}.derivation li::after{left:12px!important}.derivation li>span{line-height:25px}
+.derivation .formula{font-size:var(--reading)}.derivation li:not(:last-child){padding-bottom:19px}
+}
+@media(max-width:360px){.level-row>span{display:none}.rayControl{grid-template-columns:78px 1fr 57px;font-size:.82rem}.rayKey{font-size:.75rem}.rayNumbers b{font-size:.93rem}}

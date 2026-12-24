@@ -2,17 +2,20 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff"><meta name="description" content="아이폰으로 실내 지도를 만들고 길을 안내하는 과정을 32강과 42개 실습으로 배웁니다.">
+<meta name="theme-color" content="#ffffff"><meta name="description" content="아이폰으로 실내 지도를 만들고 길을 안내하는 과정을 기본 32강, 심화 32강과 실습으로 배웁니다.">
 <title>PathPass | 실내 길찾기 교재</title>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="PathPass">
 <meta property="og:title" content="PathPass | 실내 길찾기 교재">
-<meta property="og:description" content="아이폰 LiDAR로 공간을 기록하는 법부터 실시간 길안내와 현장 검증까지, 32강과 42개 실습으로 배워요.">
+<meta property="og:description" content="아이폰 LiDAR로 공간을 기록하는 법부터 실시간 길안내와 현장 검증까지, 기본 32강, 심화 32강과 실습으로 배워요.">
 <meta property="og:url" content="https://orialthq.github.io/path-pass/book/">
 <meta property="og:image" content="https://orialthq.github.io/path-pass/book/logo.png">
 <link rel="icon" href="favicon.png"><link rel="stylesheet" href="book.css">
-<script src="data.js" defer></script><script src="scan.js" defer></script><script src="reader.js" defer></script>
+<script src="data.js" defer></script><script src="scan.js" defer></script><link rel="stylesheet" href="levels.css?v=2">
+<script src="deep.js?v=2" defer></script>
+<script src="triangles.js?v=2" defer></script>
+<script src="reader.js?v=2" defer></script>
 </head>
 <body>
 <a href="#chapter" class="skip">본문으로 이동</a>
@@ -28,7 +31,7 @@
 </header>
 <div id="overlay" hidden></div>
 <aside id="rail" aria-label="교재 목차">
-<div class="railhead"><div class="hflex"><strong>학습 진도</strong><span id="percent"></span><button data-act="close-rail" id="close-rail" class="tool" aria-label="목차 닫기"><i data-i="close"></i></button></div>
+<div class="railhead"><div class="hflex"><strong id="progressTitle">기본 진도</strong><span id="percent"></span><button data-act="close-rail" id="close-rail" class="tool" aria-label="목차 닫기"><i data-i="close"></i></button></div>
 <progress id="finished" value="0" max="32" aria-label="학습 완료 수"></progress></div>
 <nav id="toc" aria-label="전체 32강"></nav>
 <div class="railtail"><button class="textbtn" data-act="sources"><i data-i="ref"></i>참고 자료</button><button class="textbtn" data-act="expand">모두 펼치기</button></div>
