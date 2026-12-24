@@ -1,0 +1,141 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>기술 검증과 현장 실험 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp32-walk">
+  <style>
+    #pp32-walk{display:grid;gap:12px;min-width:0;--p32-bg:var(--background);--p32-ink:var(--foreground);--p32-text:color-mix(in srgb,var(--foreground) 74%,var(--background));--p32-mild:color-mix(in srgb,var(--foreground) 6%,var(--background));--p32-line:color-mix(in srgb,var(--foreground) 24%,var(--background));--p32-guide:color-mix(in srgb,var(--foreground) 43%,var(--background));--p32-out:color-mix(in srgb,var(--viz-series-1) 73%,var(--foreground));--p32-back:color-mix(in srgb,var(--viz-series-2) 73%,var(--foreground));--p32-outlight:color-mix(in srgb,var(--viz-series-1) 19%,var(--background));--p32-backlight:color-mix(in srgb,var(--viz-series-2) 19%,var(--background))}
+    #pp32-walk .p32-fig{width:100%;min-width:0;height:auto;display:block}
+    #pp32-walk .p32-fig text{font-family:inherit;dominant-baseline:central;text-anchor:middle}
+    #pp32-walk .p32-foot{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
+    #pp32-walk .p32-data{display:grid;gap:7px}
+    #pp32-walk .p32-taps{display:flex;flex-wrap:wrap;align-items:center;gap:7px 15px}
+    #pp32-walk .p32-taps span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+    #pp32-walk .p32-taps small{color:var(--p32-text);font:inherit;font-variant-numeric:tabular-nums}
+    #pp32-walk .p32-taps b{font-weight:500}
+  </style>
+  <h3>아이폰 왕복 실험 연습</h3>
+  <div class="viz-controls" role="group" aria-label="왕복 실험 코스">
+    <button type="button" class="btn" aria-pressed="true">직선 10 m</button>
+    <button type="button" class="btn" aria-pressed="false">우회전 5 m + 3 m</button>
+  </div>
+  <svg class="p32-fig" role="img" aria-label="실험 구간과 아이폰 카메라가 향하는 방향"></svg>
+  <div class="p32-data" aria-live="polite" aria-atomic="true">
+    <div class="p32-foot"><strong id="p32-stage"></strong><span id="p32-orient" class="text-small"></span></div>
+    <div id="p32-actions" class="p32-taps"></div>
+  </div>
+  <div class="p32-foot">
+    <button class="btn p32-prev" type="button">이전</button>
+    <span class="tabular-nums text-small" id="p32-index"></span>
+    <button class="btn btn-primary p32-next" type="button">다음 지점</button>
+  </div>
+  <script>
+    (()=>{
+      const root=document.getElementById('pp32-walk')
+      const $=q=>root.querySelector(q),svg=$('svg'),routes=Array.from(root.querySelectorAll('.viz-controls button'))
+      const prev=$('.p32-prev'),next=$('.p32-next')
+      const A=[0,0,'A에서 수집 시작','B 방향',['카메라 준비하기','여기서 수집 시작']]
+      const finalA=[0,0,'실제 A에서 도착 기록','처음과 같은 B 방향',['실제 출발점 도착 기록','현재 위치로 기록']]
+      const finish=['수집 끝내기','출발점으로 돌아가기']
+      const courses=[
+        [A,[1,0,'B에서 복귀 시작','버튼을 누른 뒤 뒤돌기',finish],finalA],
+        [A,[1,0,'B에서 우회전 전 기록','직진 방향으로 1초 정지',['지점 추가']],[2,90,'C에서 복귀 시작','버튼을 누른 뒤 뒤돌기',finish],[1,-90,'B에서 좌회전 전 기록','돌기 전에 1초 정지',['복귀 · 지점 1 기록']],finalA]
+      ]
+      let course=0,step=0
+      function add(tag,params,txt){
+        const n=document.createElementNS('http://www.w3.org/2000/svg',tag)
+        for(const [k,v] of Object.entries(params))n.setAttribute(k,String(v))
+        if(txt!==undefined)n.textContent=txt
+        svg.append(n)
+        return n
+      }
+      const C=k=>'var(--p32-'+k+')'
+      function stroke(d,c,w=1,opt={}){return add('path',{d,fill:'none',stroke:C(c),'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',...opt})}
+      const label=(x,y,t,c='text',size=12,weight=400)=>add('text',{x,y,fill:C(c),'font-size':size,'font-weight':weight},t)
+      const box=(x,y,width,height,fill='mild')=>add('rect',{x,y,width,height,fill:C(fill)})
+      function draw(){
+        const steps=courses[course],last=steps.length-1
+        const [idx,angle,name,orient,taps]=steps[step],back=step>last/2
+        routes.forEach((b,i)=>b.setAttribute('aria-pressed',String(course===i)))
+        prev.disabled=step===0
+        next.textContent=step===last?'처음부터':'다음 지점'
+        $('#p32-index').textContent=(step+1)+' / '+steps.length
+        $('#p32-stage').textContent=name
+        $('#p32-orient').textContent=orient
+        const list=$('#p32-actions');list.replaceChildren()
+        taps.forEach((tap,i)=>{
+          const a=document.createElement('span'),n=document.createElement('small'),t=document.createElement('b')
+          n.textContent=(i+1)+'.';t.textContent=tap;a.append(n,t);list.append(a)
+        })
+        const W=Math.round(svg.getBoundingClientRect().width)||360
+        const L=course?5:10,unit=Math.min(course?63:65,(W-112)/L),x0=(W-L*unit)/2,x1=W-x0,y=62,y2=y+(course?3*unit:0),H=y2+62
+        const points=[[x0,y],[x1,y],[x1,y2]],here=points[idx],color=back?'back':'out',s=28
+        svg.replaceChildren()
+        svg.setAttribute('viewBox','0 0 '+W+' '+H)
+        svg.setAttribute('aria-label',routes[course].textContent+'. '+name+'. 카메라 화살표는 '+({0:'오른쪽',90:'아래쪽','-90':'위쪽'}[angle])+'을 향함. '+orient+'.')
+        box(2,y-s,W-4,2*s,'bg')
+        box(2,1,W-4,y-s-1)
+        stroke('M2 '+(y-s)+' H'+(W-2),'line')
+        if(course){
+          box(2,y+s,x1-s-2,H-y-s-1)
+          box(x1+s,y+s,W-2-x1-s,H-y-s-1)
+          stroke('M2 '+(y+s)+' H'+(x1-s)+' V'+(H-1)+' M'+(W-2)+' '+(y+s)+' H'+(x1+s)+' V'+(H-1),'line')
+          const a=x0+(x1-x0)/2,cy=y+s+(H-y-s)/2
+          label(a-12,cy-11,'갈 때 우회전','text',12,500)
+          label(a-12,cy+11,'올 때 좌회전','text',12,500)
+          label(x1+42,(y+y2)/2,'3 m','ink',12,500)
+        }else{
+          box(2,y+s,W-4,H-y-s-1)
+          stroke('M2 '+(y+s)+' H'+(W-2),'line')
+        }
+        for(let i=0;i<=L;i++){
+          const X=x0+i*unit
+          stroke('M'+X+' '+(y-s)+' v'+(i===0||i===L?7:4),'line')
+        }
+        if(course)for(let i=1;i<=3;i++)stroke('M'+(x1-s)+' '+(y+i*unit)+' h5','line')
+        label((x0+x1)/2,16,L+' m','ink',13,500)
+        const d=x0+18,e=x1-18,z=(x0+x1)/2
+        stroke('M'+d+' 16 H'+(z-28)+' M'+(z+28)+' 16 H'+e,'guide')
+        const routeD='M'+x0+' '+y+' H'+x1+(course?' V'+y2:'')
+        stroke(routeD,'guide',2,{'stroke-dasharray':'4 6'})
+        if(step>0)stroke('M'+x0+' '+y+' H'+x1+(course&&step>=2?' V'+y2:''),'out',3.2)
+        if(back){
+          const p=course?'M'+x1+' '+y2+' V'+y+(step===last?' H'+x0:''):'M'+x1+' '+y+' H'+x0
+          stroke(p,'bg',5)
+          stroke(p,'back',3.5,{'stroke-dasharray':'7 5'})
+        }
+        for(let i=0;i<course+2;i++){
+          const [u,v]=points[i],selected=idx===i
+          label(u,i===2?v+38:16,'ABC'[i],selected?color:'ink',15,600)
+          if(!selected)add('circle',{cx:u,cy:v,r:5.5,fill:C('bg'),stroke:C('text'),'stroke-width':2})
+        }
+        const transform='translate('+here.join(' ')+') rotate('+angle+')'
+        add('path',{d:'M0 0 L33 -16 Q42 0 33 16 Z',transform,fill:C(color+'light')})
+        add('circle',{cx:here[0],cy:here[1],r:13,fill:C(color),stroke:C('bg'),'stroke-width':2})
+        add('path',{d:'M-6 -6 L7 0 L-6 6 L-3 0 Z',transform,fill:C('bg')})
+        if(!course)label(W/2,H-16,step===0?'수집 전':step===1?'직선 끝점':'복귀 완료')
+      }
+      function save(){
+        window.exercise?.setWidgetState?.({modelContent:{course,step},privateContent:null})?.catch(()=>{})
+      }
+      function restore(state){
+        const m=state?.modelContent||{}
+        course=m.course===1?1:0
+        step=Number.isInteger(m.step)&&m.step>=0&&m.step<courses[course].length?m.step:0
+        draw()
+      }
+      routes.forEach((b,i)=>b.addEventListener('click',()=>{course=i;step=0;draw();save()}))
+      next.addEventListener('click',()=>{step=(step+1)%courses[course].length;draw();save()})
+      prev.addEventListener('click',()=>{step=Math.max(0,step-1);draw();save()})
+      restore(window.exercise?.widgetState)
+      window.addEventListener('pp:restore',e=>{
+        const g=e.detail?.globals
+        if(g&&'widgetState' in g)restore(g.widgetState)
+      })
+      if(typeof ResizeObserver!=='undefined'){
+        let previous=0
+        new ResizeObserver(entries=>{
+          const w=Math.round(entries[0].contentRect.width)
+          if(previous!==w){previous=w;draw()}
+        }).observe(svg)
+      }
+    })()
+  </script>
+</div>
+</body></html>

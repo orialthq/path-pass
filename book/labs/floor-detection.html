@@ -1,0 +1,122 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>층간 이동 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp19-floor-estimate">
+  <style>
+    #pp19-floor-estimate{display:grid;gap:11px;--fl-car:color-mix(in srgb,var(--viz-series-1) 77%,var(--foreground));--fl-person:color-mix(in srgb,var(--viz-series-2) 77%,var(--foreground));--fl-tone:color-mix(in srgb,var(--foreground) 5%,var(--background));--fl-slab:color-mix(in srgb,var(--foreground) 30%,var(--background));--fl-rail:color-mix(in srgb,var(--foreground) 16%,var(--background));--fl-open:color-mix(in srgb,var(--viz-series-1) 10%,var(--background))}
+    #pp19-floor-estimate .fl-head,#pp19-floor-estimate .fl-values{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 15px}
+    #pp19-floor-estimate .fl-values{justify-content:space-between}
+    #pp19-floor-estimate .fl-plan{display:block;width:100%;height:auto}
+    #pp19-floor-estimate .fl-plan text{font-family:inherit;fill:var(--foreground);text-anchor:middle;dominant-baseline:central;font-weight:500}
+  </style>
+  <div class="fl-head"><h3>B2에서 3층까지</h3><span class="text-small text-muted">가상 건물과 모의 센서값</span></div>
+  <div class="viz-controls" role="group" aria-label="승강기 이동과 하차 단계">
+    <button type="button" class="btn" aria-pressed="true">B2 탑승</button>
+    <button type="button" class="btn" aria-pressed="false">1층 통과</button>
+    <button type="button" class="btn" aria-pressed="false">2층 정차</button>
+    <button type="button" class="btn" aria-pressed="false">3층 정차</button>
+    <button type="button" class="btn" aria-pressed="false">3층 하차</button>
+  </div>
+  <svg class="fl-plan tabular-nums" role="img" aria-label="B2를 기준으로 각 층의 높이와 엘리베이터 위치를 비교하는 단면도"></svg>
+  <div class="fl-values tabular-nums" aria-live="polite" aria-atomic="true">
+    <span id="fl19-height"></span><span id="fl19-step"></span><strong id="fl19-status"></strong>
+    <span class="sr-only" id="fl19-note"></span>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp19-floor-estimate'),get=q=>root.querySelector(q),svg=get('svg')
+    const buttons=Array.from(root.querySelectorAll('button'))
+    const levels=[['B2',0],['B1',3.5],['1층',7],['2층',13],['3층',17]]
+    const records=[
+      {level:0,rise:0,steps:0,status:'B2 기준 설정'},
+      {level:2,rise:6.9,steps:0,status:'상승 중'},
+      {level:3,rise:12.8,steps:0,status:'중간 정차'},
+      {level:4,rise:16.7,steps:0,status:'하차 확인 전'},
+      {level:4,rise:16.7,steps:3,status:'3층 안내 시작'}
+    ]
+    let stage=0
+    const ink='var(--foreground)',bg='var(--background)',tone='var(--fl-tone)',rail='var(--fl-rail)',slab='var(--fl-slab)',blue='var(--fl-car)',orange='var(--fl-person)'
+    function add(tag,props,s){
+      const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [key,v] of Object.entries(props))el.setAttribute(key,String(v))
+      if(s!=null)el.textContent=s
+      svg.append(el)
+    }
+    function draw(){
+      const W=Math.round(svg.getBoundingClientRect().width)||360
+      const record=records[stage],exit=stage===4,passing=stage===1
+      const closest=levels.reduce((a,b)=>Math.abs(record.rise-a[1])<=Math.abs(record.rise-b[1])?a:b)
+      const u=Math.min(15,11.25+W*.005),Y=h=>69+(17-h)*u,H=Y(0)+10
+      const x0=W<390?92:Math.min(152,W*.25),shaft=Math.min(116,W*.221)
+      const x1=x0+shaft,mid=(x0+x1)/2,hall=(x1+W-5)/2,fs=W<390?12:14
+      const label=(x,y,t,size=fs,color=ink)=>add('text',{x,y,'font-size':size,style:'fill:'+color},t)
+      const rect=(x,y,width,height,fill,rx=0,stroke='none',sw=0)=>add('rect',{x,y,width,height,rx,fill,stroke,'stroke-width':sw})
+      const path=(d,c,width=1.5,dash='none')=>add('path',{d,fill:'none',stroke:c,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':dash})
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)))
+      const info=stage===0?record.status:stage===1?'이동 중, 층 미확정':exit?record.status:closest[0]+' 추정, 하차 전'
+      get('#fl19-height').textContent='상대 고도 '+(record.rise>0?'+':'')+record.rise.toFixed(1)+' m'
+      get('#fl19-step').textContent='탑승 후 '+record.steps+'걸음'
+      get('#fl19-status').textContent=info
+      const description=buttons[stage].textContent+'. B2 기준 높이는 B1 3.5미터, 1층 7미터, 2층 13미터, 3층 17미터. '+record.status
+      get('#fl19-note').textContent=description
+      svg.setAttribute('aria-label',description)
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+W+' '+H)
+      label(x0/2,10,'지도상 높이',12)
+      label(mid,10,'승강기',12)
+      label(hall,10,'층별 승강장',12)
+      rect(x0,23,shaft,Y(0)-18,tone,3)
+      for(const x of [x0+5,x1-5])path('M'+x+' 24V'+(Y(0)+3),slab,1.2)
+      const carY=Y(levels[record.level][1])
+      for(let i=0;i<levels.length;i++){
+        const [name,h]=levels[i],floor=Y(h),height=i===4?46:floor-Y(levels[i+1][1])
+        const active=i===record.level
+        if(active&&!passing)rect(x1+2,floor-height+3,W-x1-6,height-3,'var(--fl-open)',2)
+        const ly=floor-18
+        label(x0/2,ly,(h>0?'+':'')+h+' m',fs,active?blue:ink)
+        path('M5 '+floor+'H'+(x0-2),rail,1)
+        path('M'+(x1+1)+' '+floor+'H'+(W-6),slab,3)
+        const sign=W-32
+        rect(sign-22,floor-34,44,24,active&&!passing?blue:tone,4)
+        label(sign,floor-22,name,fs,active&&!passing?bg:ink)
+        if(active){
+          const tx=(x1+W-54)/2
+          if(!exit)label(tx,floor-22,['기준층','통과 중','정차','정차'][stage],fs)
+        }
+      }
+      const carLeft=x0+10,carRight=x1-10,top=carY-37
+      for(const a of [mid-6,mid+6])path('M'+a+' 23V'+top,slab,1.25)
+      rect(carLeft,top,shaft-20,37,bg,3,blue,2)
+      path('M'+(carLeft+2)+' '+(carY-2)+'H'+(carRight-2),blue,2)
+      if(exit){
+        path('M'+carRight+' '+(carY-29)+'V'+(carY-3),bg,3.5)
+        const end=x1+(W-x1-55)*.44
+        path('M'+(mid-5)+' '+(carY-15)+'H'+end,orange,1.8,'3 4')
+        path('M'+(end-5)+' '+(carY-19)+'l5 4 -5 4',orange,1.9)
+      }
+      const personX=exit?x1+(W-x1-54)*.67:mid
+      const y=carY-4
+      add('circle',{cx:personX,cy:y-23,r:4.1,fill:orange})
+      path('M'+personX+' '+(y-16)+'v8m-4 8l4 -8 4 8m-10 -10l6 -6 6 6',orange,3)
+      if(passing){
+        const ay=top-7
+        path('M'+(mid+16)+' '+ay+'v-24m-5 5l5 -5 5 5',blue,2.4)
+      }
+    }
+    function restore(s){
+      const n=s?.modelContent?.elevatorStage
+      stage=Number.isInteger(n)&&n>=0&&n<records.length?n:0
+      draw()
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      stage=i
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{elevatorStage:i},privateContent:null})?.catch(()=>{})
+    }))
+    window.addEventListener('pp:restore',event=>{
+      const g=event.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    restore(window.exercise?.widgetState)
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(svg)
+  })()
+  </script>
+</div>
+</body></html>

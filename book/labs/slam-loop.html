@@ -1,0 +1,141 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SLAM과 루프 폐쇄 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp-slam-close">
+  <style>
+    #pp-slam-close{container-type:inline-size;--pp-path:var(--viz-series-1);--pp-ref:color-mix(in srgb,var(--foreground) 68%,var(--background));--pp-grid:color-mix(in srgb,var(--foreground) 11%,var(--background));--pp-gap:var(--viz-series-2)}
+    #pp-slam-close .pp-pair{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:calc(var(--font-size-base)*1.4);margin-top:var(--font-size-base)}
+    #pp-slam-close .pp-frame{display:block;width:100%;height:auto}
+    #pp-slam-close .pp-frame text{font-family:inherit;fill:var(--foreground);font-weight:500}
+    #pp-slam-close .pp-key{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--font-size-base)*1.2);margin-top:var(--font-size-base)}
+    #pp-slam-close .pp-key span{display:inline-flex;align-items:center;gap:6px}
+    #pp-slam-close .pp-key i{display:inline-block;width:22px;border-top:2px dashed var(--pp-ref)}
+    #pp-slam-close .pp-key i.pp-current{border-top:3px solid var(--pp-path)}
+    #pp-slam-close .pp-key i.pp-space{width:10px;height:10px;border:none;background:var(--pp-gap);transform:rotate(45deg)}
+    #pp-slam-close .pp-value{display:flex;justify-content:space-between;align-items:baseline;gap:5px;flex-wrap:wrap}
+    #pp-slam-close .pp-value b{font-weight:500}
+    @container (max-width:525px){#pp-slam-close .pp-pair{grid-template-columns:minmax(0,1fr);gap:var(--font-size-base)}}
+  </style>
+  <div class="viz-controls" role="group" aria-label="경로를 보정하는 방법">
+    <button class="btn" type="button" aria-pressed="true" data-opt="0">보정 전</button>
+    <button class="btn" type="button" aria-pressed="false" data-opt="1">끝점만 보정</button>
+    <button class="btn" type="button" aria-pressed="false" data-opt="2">전체 경로 보정</button>
+  </div>
+  <div class="pp-key text-small">
+    <span><i aria-hidden="true"></i>실제 위치</span>
+    <span><i class="pp-current" aria-hidden="true"></i>추정 위치</span>
+    <span><i class="pp-space" aria-hidden="true"></i>복귀점</span>
+  </div>
+  <div class="pp-pair">
+    <section>
+      <div class="pp-value"><h3>한 바퀴 걸은 경로</h3><span class="text-muted text-small">모의 실험</span></div>
+      <svg class="pp-frame" id="pp-slam-path" role="img" aria-label="한 변이 10미터인 정사각형 경로와 추정 경로"></svg>
+      <div class="pp-value tabular-nums"><span>출발점과 복귀점 차이</span><b id="pp-slam-distance">1.44 m</b></div>
+    </section>
+    <section>
+      <div class="pp-value"><h3>C에서 촬영한 벽</h3><span class="text-muted text-small">확대</span></div>
+      <svg class="pp-frame" id="pp-slam-corner" role="img" aria-label="C의 추정 위치에 따라 바뀌는 벽의 위치"></svg>
+      <div class="pp-value tabular-nums"><span>C의 위치 오차</span><b id="pp-slam-error">0.98 m</b></div>
+    </section>
+  </div>
+  <div aria-live="polite" aria-atomic="true" class="sr-only" id="pp-slam-result"></div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp-slam-close')
+    const el=s=>root.querySelector(s)
+    const path=el('#pp-slam-path'), inset=el('#pp-slam-corner')
+    const buttons=Array.from(root.querySelectorAll('[data-opt]'))
+    const actual=[[0,0],[10,0],[10,10],[0,10],[0,0]]
+    const observed=[[0,0],[10.6,.2],[10.9,10.4],[1,10.7],[1.2,.8]]
+    const ink='var(--foreground)',ref='var(--pp-ref)',est='var(--pp-path)',gap='var(--pp-gap)',bg='var(--background)',grid='var(--pp-grid)'
+    const delta=observed[4].map((v,i)=>v-observed[0][i])
+    const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+    const metres=x=>x.toFixed(2)+' m'
+    let mode=0
+    function add(p,kind,attrs,caption){
+      const n=document.createElementNS('http://www.w3.org/2000/svg',kind)
+      Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v))
+      if(caption)n.textContent=caption
+      p.append(n)
+    }
+    const stroke=(p,points,col,w=1,dash='none')=>add(p,'polyline',{points:points.map(q=>q.join(',')).join(' '),stroke:col,'stroke-width':w,'stroke-dasharray':dash,fill:'none','stroke-linejoin':'round'})
+    const label=(p,x,y,t,anchor='middle')=>add(p,'text',{x,y,'text-anchor':anchor,'dominant-baseline':'middle'},t)
+    const dot=(p,xy,r,col)=>add(p,'circle',{cx:xy[0],cy:xy[1],r,fill:col,stroke:bg,'stroke-width':1.5})
+    const square=(p,[x,y],r)=>add(p,'rect',{x:x-r,y:y-r,width:r*2,height:r*2,stroke:ref,fill:bg,'stroke-width':1.7})
+    function scale(p,x,y,px,t){
+      stroke(p,[[x,y-4],[x,y],[x+px,y],[x+px,y-4]],ink,1.3)
+      label(p,x+px+7,y-2,t,'start')
+    }
+    function render(){
+      const route=observed.map((a,i)=>{
+        const fraction=mode===0?0:mode===1?Number(i===4):i/4
+        return a.map((v,j)=>v-delta[j]*fraction)
+      })
+      const result=[metres(dist(route[0],route[4])),metres(dist(route[2],actual[2]))]
+      const W=path.getBoundingClientRect().width||320,V=inset.getBoundingClientRect().width||310
+      const H=Math.min(350,Math.round(Math.min(W,V)*1.03)),short=root.getBoundingClientRect().width<=525
+      const h2=short?Math.min(242,Math.round(V*.8)):H
+      path.replaceChildren()
+      path.setAttribute('viewBox',[0,0,W,H].join(' '))
+      path.setAttribute('aria-label',buttons[mode].textContent+'. 출발 A, B, C, D, 복귀 순서. 출발과 복귀 위치 차이 '+result[0])
+      const m=Math.min((W-52)/11,(H-66)/10.9)
+      const xy=([x,z])=>[(W-10.9*m)/2+x*m,(H+10.9*m)/2-7-z*m]
+      for(let a=0;a<=10;a+=2){
+        stroke(path,[xy([a,0]),xy([a,10])],grid)
+        stroke(path,[xy([0,a]),xy([10,a])],grid)
+      }
+      const orig=actual.map(xy),after=route.map(xy)
+      stroke(path,after,est,3.1)
+      stroke(path,orig,ref,1.9,'5 4')
+      if(mode===0)stroke(path,[after[0],after[4]],gap,2.4,'3 2')
+      for(let i=0;i<4;i++){
+        square(path,orig[i],4.4)
+        dot(path,after[i],4.8,est)
+      }
+      const [x,y]=after[4]
+      add(path,'polygon',{points:[[x,y-6],[x+6,y],[x,y+6],[x-6,y]].map(p=>p.join(',')).join(' '),fill:gap,stroke:bg,'stroke-width':1.3})
+      const [a,b]=orig[0]
+      label(path,a-7,b+17,'A')
+      if(!mode)label(path,x+10,y-11,'복귀','start')
+      else label(path,a+8,b+17,'복귀','start')
+      label(path,after[1][0],Math.max(orig[1][1],after[1][1])+17,'B')
+      label(path,after[2][0],after[2][1]-15,'C')
+      label(path,after[3][0],after[3][1]-15,'D')
+      label(path,xy([5,5])[0],xy([5,5])[1],'한 변 10 m')
+      inset.replaceChildren()
+      inset.setAttribute('viewBox',[0,0,V,h2].join(' '))
+      inset.setAttribute('aria-label','C의 위치 오차 '+result[1]+'. C에서 본 벽의 모서리도 같은 만큼 어긋나요.')
+      const sc=Math.min((V-34)/2.85,(h2-56)/2.35)
+      const zoom=([x,z])=>[V/2+(x-10.38)*sc,h2/2-4-(z-10.12)*sc]
+      const act=actual[2],calc=route[2]
+      const corner=([x,z])=>[[x-.9,z+.55],[x+.55,z+.55],[x+.55,z-.9]].map(zoom)
+      const cReal=corner(act),cMap=corner(calc)
+      const p=zoom(act),q=zoom(calc)
+      for(let x=9.25;x<=11.51;x+=.25)stroke(inset,[zoom([x,9.1]),zoom([x,11.1])],grid)
+      for(let z=9.25;z<=11.01;z+=.25)stroke(inset,[zoom([9.1,z]),zoom([11.5,z])],grid)
+      stroke(inset,[p,cReal[1]],ref,1.4,'3 4')
+      stroke(inset,[q,cMap[1]],est,1.5)
+      stroke(inset,cMap,est,4.5)
+      stroke(inset,cReal,ref,2.5,'6 4')
+      stroke(inset,[p,q],ink,1.5)
+      square(inset,p,4.6)
+      dot(inset,q,5.4,est)
+      label(inset,p[0]-7,p[1]+19,'실제 C','end')
+      label(inset,q[0]+2,q[1]+19,'추정 C','start')
+      label(inset,(cMap[0][0]+cMap[1][0])/2,cMap[1][1]-15,'추정한 벽')
+      scale(inset,zoom([9.1,9])[0],h2-14,sc*.5,'50 cm')
+      el('#pp-slam-distance').textContent=result[0]
+      el('#pp-slam-error').textContent=result[1]
+      el('#pp-slam-result').textContent=buttons[mode].textContent+'. 출발과 복귀 차이 '+result[0]+', C 오차 '+result[1]
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(mode===i)))
+    }
+    function load(st){const v=st?.modelContent?.correctionMode;mode=[0,1,2].includes(v)?v:0;render()}
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      mode=i
+      render()
+      window.exercise?.setWidgetState?.({modelContent:{correctionMode:mode},privateContent:null})?.catch(()=>{})
+    }))
+    window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)load(g.widgetState)})
+    load(window.exercise?.widgetState)
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(render).observe(root)
+  })()
+  </script>
+</div>
+</body></html>

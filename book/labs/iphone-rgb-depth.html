@@ -1,0 +1,185 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>빛으로 거리 재기 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="rgbd-viewer-ko">
+<style>
+ #rgbd-viewer-ko{display:grid;gap:calc(var(--font-size-base)*.75)}
+ #rgbd-viewer-ko .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--font-size-base)*.9)}
+ #rgbd-viewer-ko canvas{display:block;width:100%;aspect-ratio:4/3;touch-action:pan-y}
+ #rgbd-viewer-ko .pair{display:grid;gap:calc(var(--font-size-base)*.38);min-width:0;align-content:start}
+ #rgbd-viewer-ko .sample{display:inline-block;width:.88em;height:.88em;vertical-align:-.04em;border-radius:50%}
+ #rgbd-viewer-ko .hint{display:flex;align-items:center;flex-wrap:wrap;gap:.4em}
+ #rgbd-viewer-ko .scale{width:clamp(45px,15%,116px);height:.7em;background:linear-gradient(to right,var(--viz-series-2),var(--viz-series-1))}
+</style>
+<div class="viz-row" role="group" aria-label="관측 지점">
+ <button type="button" class="btn" aria-pressed="true">상자</button>
+ <button type="button" class="btn" aria-pressed="false">벽</button>
+ <button type="button" class="btn" aria-pressed="false">바닥</button>
+</div>
+<div class="duo">
+ <div class="pair">
+  <h3>카메라 영상</h3>
+  <canvas class="cursor-interaction" width="512" height="384" role="img" aria-label="가상의 301호 앞 상자, 문과 바닥의 컬러 영상"></canvas>
+  <div class="tabular-nums text-small"><span class="sample"></span> <span class="rgbval"></span></div>
+ </div>
+ <div class="pair">
+  <h3>깊이 지도</h3>
+  <canvas class="cursor-interaction" width="512" height="384" role="img" aria-label="동일한 위치를 정면 깊이로 표현한 지도"></canvas>
+  <div class="tabular-nums text-small depthval"></div>
+ </div>
+</div>
+<div class="hint text-small"><span>가까움 1 m</span><span class="scale"></span><span>4 m 멂</span></div>
+<label class="form-check form-switch"><input type="checkbox" class="form-check-input"><span class="form-check-label">아이폰 1 m 전진</span></label>
+<div class="tabular-nums" aria-live="polite" id="rgbd-picked"></div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('rgbd-viewer-ko');
+// Shared simulated pinhole camera and surfaces.
+function roomData(host){
+ const el=document.createElement('span');host.appendChild(el);
+ const cv=document.createElement('canvas');cv.width=cv.height=1;
+ const ctx=cv.getContext('2d',{willReadFrequently:true});
+ function color(name){
+  el.style.color='var(--'+name+')';ctx.clearRect(0,0,1,1);
+  ctx.fillStyle=getComputedStyle(el).color;ctx.fillRect(0,0,1,1);
+  return Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3);
+ }
+ const bg=color('background'),fg=color('foreground'),near=color('viz-series-2'),far=color('viz-series-1'),amber=color('orange'),blue=color('blue'),green=color('green');
+ el.remove();
+ const blend=(a,b,q)=>[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,a[2]+(b[2]-a[2])*q];
+ const pale=bg[0]+bg[1]+bg[2]>fg[0]+fg[1]+fg[2]?bg:fg,ink=pale===bg?fg:bg;
+ const wood=blend(blend(amber,pale,.28),ink,.21),wall=blend(pale,ink,.108),tile=blend(pale,ink,.24),metal=blend(ink,pale,.45);
+ const boxColor=blend(blend(amber,pale,.42),ink,.16),glass=blend(blue,metal,.74),board=blend(green,ink,.64);
+ const block=(a,b,x)=>x>=a&&x<b;
+ const digits=['111101101101111','010110010010111','111001111100111','111001111001111'];
+ function digit(x,y){
+  const col=Math.floor(x/1.25),row=Math.floor(y/1.25);
+  if(col<0||col>=11||row<0||row>=5||col%4===3)return false;
+  return digits[[3,0,1][Math.floor(col/4)]][row*3+col%4]==='1';
+ }
+ function sample(uu,vv,advance=0){
+  const raysX=(uu-128)/200,raysY=(vv-96)/200;
+  let z=4-advance,material='벽',rgb=wall;
+  const u=128+raysX*z*50,v=96+raysY*z*50;
+  if(v>136){
+   z=.8/raysY;material='바닥';
+   const x=raysX*z;
+   const worldZ=advance+z;
+   const grout=Math.abs(1.6*x-Math.round(1.6*x))<.012||Math.abs(1.6*worldZ-Math.round(1.6*worldZ))<.012;
+   rgb=grout?blend(tile,ink,.26):blend(tile,pale,.23*(4-worldZ));
+   if(x>.14&&x<1.18&&worldZ>1.97&&worldZ<2.96)rgb=blend(rgb,ink,.19);
+  }else{
+   rgb=blend(wall,ink,.026+.06*v/136);
+   if(v>=131)rgb=metal;
+   if(block(19,85,u)&&v>=22){
+    material='문';rgb=blend(wood,ink,.61);
+    if(block(22,82,u)&&v>=25)rgb=blend(wood,ink,.08*Math.pow(Math.sin(u*1.21),2));
+    if(block(30,74,u)&&block(36,79,v)){
+     rgb=blend(ink,metal,.56);
+     if(block(32,72,u)&&block(38,77,v))rgb=blend(glass,pale,.17+.18*((u+.55*v)%28<8));
+    }
+    if(block(65,78,u)&&block(91,93,v)||block(75,78,u)&&block(88,98,v))rgb=metal;
+    if(block(40,64,u)&&block(46,58,v))rgb=blend(ink,blue,.32);
+    if(digit(u-45.1,v-49))rgb=pale;
+   }
+   if(block(105,233,u)&&block(27,83,v)){
+    material='칠판';rgb=metal;
+    if(block(107,231,u)&&block(29,80,v)){
+     rgb=blend(board,pale,.065+.05*Math.sin(u/35+v/28));
+     if(block(117,146,u)&&block(42,43.1,v)||block(117,136,u)&&block(47,48,v)||block(117,155,u)&&block(52,53,v))rgb=blend(board,pale,.66);
+     if(Math.abs(Math.hypot(u-199,v-53)-14)<.58||Math.abs(Math.hypot(u-185,v-53)-14)<.58)rgb=blend(pale,board,.44);
+    }
+    if(v>=80&&v<81.6)rgb=blend(metal,pale,.82);
+   }
+   if(block(91,97,u)&&block(87,95,v))rgb=blend(wall,ink,.35);
+  }
+  if(raysX>0){
+   const front=Math.max(2-advance,.2/raysX);
+   const x=front*raysX,y=front*raysY;
+   if(front+advance<=2.7&&x<=.92&&y>=-.10&&y<=.8&&front<=z){
+    z=front;material='상자';rgb=boxColor;
+    if(front+advance>2)rgb=blend(rgb,ink,.24);
+    else{
+     if(Math.abs(x-.56)<.055)rgb=blend(rgb,pale,.49);
+     if(Math.abs(x-.56)<.004)rgb=blend(rgb,ink,.22);
+     if(x<.21||y<-.09||y>.787||x>.91)rgb=blend(rgb,ink,.24);
+     if(x>.67&&x<.855&&y>.43&&y<.63){
+      rgb=blend(pale,ink,.04);
+      if(x>.69&&x<.838&&y>.45&&y<.54&&Math.floor(x*370)%4<2)rgb=ink;
+      if(x>.69&&x<.784&&y>.564&&y<.581)rgb=metal;
+     }
+    }
+   }
+  }
+  const light=Math.max(0,Math.min(1,(z-1)/3));
+  return {rgb:rgb.map(Math.round),heat:blend(near,far,light),name:material,x:raysX*z,y:raysY*z,z};
+ }
+ return {sample,fg,bg,near,far,blend,ink,pale};
+}
+// End shared camera.
+const [left,right]=root.querySelectorAll('canvas'),buttons=[...root.querySelectorAll('button')];
+const step=root.querySelector('input'),presets=[[178,121],[94,65],[104,146]];
+let u=178,v=121,room,images,advance=0,selection=0;
+function choose(i){
+ selection=i;
+ const q=room.sample(...presets[i]);
+ u=Math.round(128+200*q.x/(q.z-advance));v=Math.round(96+200*q.y/(q.z-advance))
+}
+function build(){
+ room=roomData(root);
+ const a=left.getContext('2d').createImageData(512,384),b=right.getContext('2d').createImageData(512,384);
+ for(let j=0;j<384;j++)for(let i=0;i<512;i++){
+  let q=room.sample(i/2,j/2,advance),t=(j*512+i)*4;
+  for(let k=0;k<3;k++){a.data[t+k]=q.rgb[k];b.data[t+k]=q.heat[k]}
+  a.data[t+3]=b.data[t+3]=255;
+ }
+ images=[a,b];draw()
+}
+function draw(){
+ const q=room.sample(u,v,advance),rgb='rgb('+q.rgb.join(',')+')';
+ [left,right].forEach((canvas,i)=>{
+  const c=canvas.getContext('2d');c.putImageData(images[i],0,0);
+  const k=Math.max(1,Math.min(1.55,300/Math.max(100,canvas.clientWidth)));
+  c.save();c.translate(2*u+.5,2*v+.5);c.scale(k,k);
+  for(const [w,s] of [[6,room.ink],[3,room.pale]]){
+   c.lineWidth=w;c.strokeStyle='rgb('+s.join(',')+')';c.beginPath();c.arc(0,0,11,0,Math.PI*2);c.stroke();
+   c.beginPath();for(let j=0;j<4;j++){c.moveTo(0,12);c.lineTo(0,19);c.rotate(Math.PI/2)}c.stroke();
+  }
+  c.restore();
+ });
+ root.querySelector('.sample').style.background=rgb;
+ root.querySelector('.rgbval').textContent='RGB ('+q.rgb.join(', ')+')';
+ root.querySelector('.depthval').textContent='Z = '+q.z.toFixed(2)+' m';
+ root.querySelector('#rgbd-picked').textContent=q.name+'  ·  픽셀 ('+u+', '+v+')  ·  정면 깊이 '+q.z.toFixed(2)+' m';
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(selection===i)));
+}
+function save(){window.exercise?.setWidgetState?.({modelContent:{u,v,depth:room.sample(u,v,advance).z,advance},privateContent:{selection}})?.catch(()=>{})}
+function restore(s){
+ const q=s?.modelContent;if(Number.isInteger(q?.u)&&q.u>=0&&q.u<=255&&Number.isInteger(q?.v)&&q.v>=0&&q.v<=191){
+  u=q.u;v=q.v;advance=q.advance===1?1:0;step.checked=!!advance;
+  selection=[0,1,2].includes(s?.privateContent?.selection)?s.privateContent.selection:-1;
+ }
+}
+step.addEventListener('change',()=>{
+ const old=room.sample(u,v,advance);
+ advance=+step.checked;
+ if(selection>=0)choose(selection);
+ else{
+  const zz=old.z+(advance?-1:1),x=Math.round(128+200*old.x/zz),y=Math.round(96+200*old.y/zz);
+  if(x>=0&&x<=255&&y>=0&&y<=191&&Math.abs(room.sample(x,y,advance).z-zz)<.05){u=x;v=y}
+  else choose(0);
+ }
+ build();save();
+});
+for(const canvas of [left,right]){
+ const move=e=>{selection=-1;const r=canvas.getBoundingClientRect();u=Math.min(255,Math.max(0,Math.floor((e.clientX-r.left)*256/r.width)));v=Math.min(191,Math.max(0,Math.floor((e.clientY-r.top)*192/r.height)));draw()};
+ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);move(e)});
+ canvas.addEventListener('pointermove',e=>{if(canvas.hasPointerCapture(e.pointerId))move(e)});
+ canvas.addEventListener('pointerup',save);
+}
+buttons.forEach((b,i)=>b.addEventListener('click',()=>{choose(i);draw();save()}));
+window.addEventListener('pp:restore',e=>{const before=advance;restore(e.detail?.globals?.widgetState);if(before!==advance)build();else draw()});
+restore(window.exercise?.widgetState);build();
+new ResizeObserver(draw).observe(left);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',build);
+})();
+</script>
+</body></html>

@@ -1,0 +1,111 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>회전 안내 시점 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp17-follow">
+  <style>
+    #pp17-follow{display:grid;gap:10px;--f-line:color-mix(in srgb,var(--viz-series-1) 80%,var(--foreground));--f-target:color-mix(in srgb,var(--viz-series-2) 76%,var(--foreground));--f-edge:color-mix(in srgb,var(--foreground) 27%,var(--background));--f-tone:color-mix(in srgb,var(--foreground) 5%,var(--background));--f-past:color-mix(in srgb,var(--foreground) 47%,var(--background))}
+    #pp17-follow .f17-key,#pp17-follow .f17-values{display:flex;align-items:center;gap:5px 18px;flex-wrap:wrap}
+    #pp17-follow .f17-values{justify-content:space-between}
+    #pp17-follow .f17-map{display:block;width:100%;height:auto}
+    #pp17-follow .f17-map text{font-family:inherit;dominant-baseline:central;text-anchor:middle;fill:var(--foreground);font-weight:500}
+    #pp17-follow .f17-key span{display:inline-flex;align-items:center;gap:6px}
+    #pp17-follow .f17-key i{display:inline-block;flex:none}
+    #pp17-follow .f17-pos{background:var(--f-line);width:14px;height:14px;clip-path:polygon(50% 0,98% 100%,50% 79%,2% 100%)}
+    #pp17-follow .f17-point{width:11px;height:11px;border:2.5px solid var(--f-target);border-radius:50%}
+    #pp17-follow .f17-left{width:18px;height:4px;border-radius:4px;background:var(--f-line)}
+  </style>
+  <h3>가상 복귀 경로 9 m</h3>
+  <div class="viz-controls" role="group" aria-label="경로 위 위치와 휴대폰 방향">
+    <button class="btn" type="button" aria-pressed="true">4 m 전진</button>
+    <button class="btn" type="button" aria-pressed="false">폰만 돌리기</button>
+    <button class="btn" type="button" aria-pressed="false">2 m 되돌아가기</button>
+    <button class="btn" type="button" aria-pressed="false">모퉁이 0.8 m 전</button>
+    <button class="btn" type="button" aria-pressed="false">모퉁이 도착</button>
+    <button class="btn" type="button" aria-pressed="false">우회전 직후</button>
+  </div>
+  <div class="f17-key text-small">
+    <span><i class="f17-pos" aria-hidden="true"></i>현재 위치와 폰 방향</span>
+    <span><i class="f17-point" aria-hidden="true"></i>안내 목표점</span>
+    <span><i class="f17-left" aria-hidden="true"></i>남은 경로</span>
+  </div>
+  <svg class="f17-map tabular-nums" role="img" aria-label="직진 6미터 후 오른쪽으로 3미터 이동하는 경로"></svg>
+  <div class="f17-values tabular-nums" aria-live="polite" aria-atomic="true">
+    <span id="f17-at"></span><strong id="f17-remain"></strong><span id="f17-dist"></span>
+    <span class="sr-only" id="f17-note"></span>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp17-follow'),get=q=>root.querySelector(q)
+    const buttons=Array.from(root.querySelectorAll('button')),svg=get('svg')
+    const samples=[[4,0],[4,180],[2,180],[5.2,0],[6,0],[6,90]]
+    const paper='var(--background)',ink='var(--foreground)',edge='var(--f-edge)',blue='var(--f-line)',gold='var(--f-target)'
+    let stage=0
+    function mark(tag,attrs,msg){
+      const n=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v))
+      if(msg!==undefined)n.textContent=msg
+      svg.append(n)
+    }
+    function draw(){
+      const [s,heading]=samples[stage],left=9-s
+      let look=Math.min(9,s+1.4)
+      if(look>6&&6-s>.3)look=6
+      const tx=Math.min(6,look),ty=Math.max(0,look-6)
+      const angle=Math.round(Math.atan2(ty,tx-s)*180/Math.PI-heading)
+      const cue=Math.abs(angle)>135?'뒤로 돌아주세요':angle>22?'오른쪽으로':angle< -22?'왼쪽으로':'앞으로 이동하세요'
+      const W=Math.round(svg.getBoundingClientRect().width)||360
+      const L=38,R=W-46,T=48,u=(R-L)/6,v=Math.min(u,56),B=T+3*v,H=B+45
+      const X=x=>L+x*u,Y=y=>T+y*v
+      const fontsize=W<390?12:14,r=Math.min(21,v*.42)
+      const label=(x,y,t,size=fontsize)=>mark('text',{x,y,'font-size':size},t)
+      const line=(d,c,width=1.4,dash='none')=>mark('path',{d,fill:'none',stroke:c,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':dash})
+      const circle=(cx,cy,r,fill,stroke,sw)=>mark('circle',{cx,cy,r,fill,stroke,'stroke-width':sw})
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)))
+      get('#f17-at').textContent='진행 '+s.toFixed(1)+' m'
+      get('#f17-remain').textContent='남은 거리 '+left.toFixed(1)+' m'
+      get('#f17-dist').textContent='경로와 간격 0 m'
+      const desc=buttons[stage].textContent+'. '+cue+'. 폰 정면과 목표 방향의 차이 '+Math.abs(angle)+'도. 안내 목표까지 '+(look-s).toFixed(1)+'미터.'
+      get('#f17-note').textContent=desc
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+W+' '+H)
+      svg.setAttribute('aria-label',desc)
+      const path='M'+L+' '+T+'H'+R+'V'+B
+      line(path,edge,2*r+2)
+      line(path,'var(--f-tone)',2*r)
+      line('M'+L+' '+T+'H'+X(s),'var(--f-past)',3.3,'4 5')
+      line('M'+X(s)+' '+T+'H'+R+'V'+B,blue,4.2)
+      circle(L,T,4.5,ink,paper,1)
+      circle(R,B,7,paper,blue,2.2)
+      circle(R,B,3,blue,'none',0)
+      label(L,12,'복귀 시작')
+      label((L+R)/2,12,'6 m')
+      label(R,12,'모퉁이')
+      label(W-13,(T+B)/2,'3 m',11.5)
+      label(R,H-12,'목적지')
+      circle(X(tx),Y(ty),8,paper,gold,3)
+      circle(X(tx),Y(ty),2.6,gold,'none',0)
+      mark('path',{d:'M13 0L-10 -10L-6 0L-10 10Z',transform:'translate('+X(s)+' '+T+') rotate('+heading+')',fill:blue,stroke:paper,'stroke-width':1.7,'stroke-linejoin':'round'})
+      const cx=(R-r)/2,cy=(T+r+B+19)/2
+      const ax=cx-(W<400?66:76),lx=cx+22
+      circle(ax,cy,20,blue,'none',0)
+      mark('path',{d:'M0 11V-10M-8 -2L0 -10L8 -2',transform:'translate('+ax+' '+cy+') rotate('+angle+')',fill:'none',stroke:paper,'stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'})
+      label(lx,cy-14,'폰 기준 '+Math.abs(angle)+'°',12)
+      label(lx,cy+10,cue,W<390?14:16)
+    }
+    function restore(value){
+      const n=value?.modelContent?.progressStage
+      stage=Number.isInteger(n)&&n>=0&&n<samples.length?n:0
+      draw()
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      stage=i
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{progressStage:i},privateContent:null})?.catch(()=>{})
+    }))
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    restore(window.exercise?.widgetState)
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(svg)
+  })()
+  </script>
+</div>
+</body></html>

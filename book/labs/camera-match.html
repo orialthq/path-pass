@@ -1,0 +1,101 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>지도에서 내 위치 찾기 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp11-match">
+  <style>
+    #pp11-match{display:grid;gap:11px;--p11-photo:color-mix(in srgb,var(--viz-series-1) 17%,var(--background));--p11-seen:color-mix(in srgb,var(--viz-series-1) 73%,var(--foreground));--p11-guess:color-mix(in srgb,var(--viz-series-2) 70%,var(--foreground));--p11-line:color-mix(in srgb,var(--foreground) 29%,var(--background))}
+    #pp11-match .pm-head{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:6px 12px}
+    #pp11-match .pm-camera{width:100%;height:auto;display:block}
+    #pp11-match .pm-camera text{font-family:inherit;dominant-baseline:central;text-anchor:middle}
+    #pp11-match .pm-legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px}
+    #pp11-match .pm-legend span{display:inline-flex;align-items:center;gap:6px}
+    #pp11-match .pm-legend i{display:inline-block;width:8px;height:8px;background:var(--p11-seen);border-radius:50%}
+    #pp11-match .pm-legend .pm-square{width:12px;height:12px;border:2px solid var(--p11-guess);border-radius:1px;background:transparent}
+  </style>
+  <div class="pm-head"><h3>카메라 위치와 방향을 다르게 추정하면</h3><span class="text-small text-muted">가상 화면 640 × 360 px</span></div>
+  <div class="viz-controls" role="group" aria-label="실제 카메라와 비교한 추정 위치와 방향">
+    <button class="btn" type="button" aria-pressed="true">왼쪽 50 cm</button>
+    <button class="btn" type="button" aria-pressed="false">오른쪽 회전 10°</button>
+    <button class="btn" type="button" aria-pressed="false">위치와 방향 일치</button>
+  </div>
+  <svg class="pm-camera" role="img" aria-label="실제 카메라 화면과 지도에서 계산한 특징점 위치"></svg>
+  <div class="pm-head">
+    <div class="pm-legend text-small"><span><i></i>화면에서 본 점</span><span><i class="pm-square"></i>지도에서 예측한 점</span></div>
+    <strong class="tabular-nums" aria-live="polite" id="pm-error"></strong>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp11-match'),svg=root.querySelector('svg')
+    const buttons=Array.from(root.querySelectorAll('button'))
+    const poses=[[-.5,0],[0,10],[0,0]]
+    const sign=[[-.54,.75,3],[.54,.75,3],[.54,.25,3],[-.54,.25,3]]
+    const panel=[[-.92,.59,2.1],[-.68,.59,2.1],[-.68,-.49,2.1],[-.92,-.49,2.1]]
+    const features=sign.concat(panel)
+    const project=([x,y,z],[offset,angle])=>{
+      const t=angle*Math.PI/180
+      const X=(x-offset)*Math.cos(t)-z*Math.sin(t),Z=(x-offset)*Math.sin(t)+z*Math.cos(t)
+      return [320+390*X/Z,180-390*y/Z]
+    }
+    let mode=0
+    function add(tag,attrs,text){
+      const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))
+      if(text!=null)el.textContent=text
+      svg.append(el)
+    }
+    function render(){
+      const width=Math.round(svg.getBoundingClientRect().width)||360,s=width/640
+      const fg='var(--foreground)',paper='var(--background)',ink='var(--p11-seen)',guess='var(--p11-guess)',border='var(--p11-line)'
+      const neutral=k=>'color-mix(in srgb,var(--foreground) '+k+'%,var(--background))'
+      svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+width+' '+360*s)
+      const poly=(pts,fill,stroke=border)=>add('polygon',{points:pts.map(([x,y])=>x*s+','+y*s).join(' '),fill,stroke,'stroke-width':.9})
+      const line=(x,y,X,Y,stroke=border,dash='none',wide=1)=>add('line',{x1:x*s,y1:y*s,x2:X*s,y2:Y*s,stroke,'stroke-width':wide,'stroke-dasharray':dash})
+      const box=(x,y,w,h,fill,stroke=border)=>poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],fill,stroke)
+      const photo=features.map(p=>project(p,poses[2])),prediction=features.map(p=>project(p,poses[mode]))
+      box(0,0,640,360,neutral(4))
+      poly([[0,0],[640,0],[450,48],[190,48]],neutral(9))
+      poly([[0,360],[640,360],[450,352],[190,352]],neutral(10))
+      poly([[0,0],[190,48],[190,352],[0,360]],neutral(11))
+      poly([[450,48],[640,0],[640,360],[450,352]],neutral(7))
+      box(190,48,260,304,neutral(3))
+      box(225,172,190,180,neutral(15))
+      box(235,182,170,170,neutral(5))
+      line(320,182,320,352);line(235,213,405,213)
+      for(const x of [307,333])line(x,255,x,285,neutral(44),'none',2)
+      for(const x of [485,577]){
+        const a=(x-450)/190
+        line(x,48-48*a,x,352+8*a)
+      }
+      poly([[492,98],[568,63],[568,215],[492,204]],'var(--p11-photo)')
+      poly([[495,232],[565,252],[565,335],[495,305]],neutral(13))
+      box(134,0,60,360,neutral(14))
+      poly(photo.slice(4),paper)
+      for(let i=0;i<4;i++)line(157,119+i*13,177,119+i*13,neutral(40),'none',1.4)
+      poly(photo.slice(0,4),'var(--p11-photo)',ink)
+      add('text',{x:320*s,y:115*s,fill:fg,'font-size':Math.max(15,30*s),'font-weight':600},'B17')
+      let sum=0
+      for(const [i,[x,y]] of photo.entries()){
+        const [u,v]=prediction[i]
+        sum+=Math.hypot(u-x,v-y)
+        line(x,y,u,v,guess,'4 3',1.4)
+      }
+      const r=Math.max(3.1,4.4*s),b=r+3
+      for(const [x,y] of photo)add('circle',{cx:x*s,cy:y*s,r,fill:ink,stroke:paper,'stroke-width':1})
+      for(const [x,y] of prediction)add('rect',{x:x*s-b,y:y*s-b,width:b*2,height:b*2,fill:'none',stroke:guess,'stroke-width':1.8,rx:1})
+      const text='평균 오차 '+Number((sum/features.length).toFixed(1))+' px'
+      root.querySelector('#pm-error').textContent=text
+      svg.setAttribute('aria-label',buttons[mode].textContent+'. 표지와 기둥의 모서리 여덟 점에서 '+text)
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(mode===i)))
+    }
+    function restore(state){
+      const n=(state?.modelContent??state)?.cameraChoice
+      mode=[0,1,2].includes(n)?n:0;render()
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      mode=i;render()
+      window.exercise?.setWidgetState?.({modelContent:{cameraChoice:mode},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(render).observe(root)
+  })()
+  </script>
+</div>
+</body></html>

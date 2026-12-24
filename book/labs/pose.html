@@ -1,0 +1,37 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>촬영 위치와 좌표계 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div style="display:grid;gap:14px">
+<h3>위에서 본 방과 고정된 벽</h3>
+<div class="viz-controls"><button class="btn" aria-pressed="true">정면 관측</button><button class="btn" aria-pressed="false">90° 회전</button></div>
+<svg width="100%" style="height:auto" role="img" aria-label="제자리 회전과 전진에 따른 방 안의 벽 좌표"></svg>
+<div style="display:flex;justify-content:space-between"><label for="meters">앞으로 걸은 거리</label><output for="meters">1 m</output></div>
+<input class="form-range" id="meters" type="range" min="0" max="3" step=".5" value="1">
+<div id="result" aria-live="polite"></div></div>
+<script>
+const $=s=>document.querySelector(s),svg=$('svg'),buttons=[...document.querySelectorAll('button')],range=$('input')
+let turn=window.exercise.widgetState?.modelContent?.turn||false
+range.value=window.exercise.widgetState?.modelContent?.n??1
+function draw(){
+ const n=+range.value,w=Math.round(svg.getBoundingClientRect().width)||320,u=Math.min(58,(w-68)/5),x=w/2-1.35*u,y=4*u+32,fy=y-n*u,ex=turn?x+3*u:x,ey=turn?fy:32,h=y+37
+ const a=(t,attrs,text)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',t);for(let k in attrs)el.setAttribute(k,attrs[k]);if(text)el.textContent=text;svg.appendChild(el)}
+ const label=(x,y,m)=>a('text',{x,y,'text-anchor':'middle',fill:'var(--foreground)','font-size':13},m)
+ const line=(x1,y1,x2,y2,stroke,s,dash='none')=>a('line',{x1,y1,x2,y2,stroke:'var(--'+stroke+')','stroke-width':s,'stroke-dasharray':dash})
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(turn))))
+ svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+w+' '+h)
+ for(let i=0;i<5;i++){
+ line(x-u,32+u*i,x+3*u,32+u*i,'border',1)
+ line(x-u+i*u,32,x-u+i*u,y,'border',1)
+ }
+ line(x-u,32,x+3*u,32,'foreground',3);line(x+3*u,32,x+3*u,y,'foreground',3)
+ line(x,y,x,fy,'viz-series-2',3,'4 3');line(x,fy,ex,ey,'viz-series-1',2.5)
+ label(x,17,'앞 벽 (0, 4)');label(x,y+24,'출발 (0, 0)')
+ label(x+2.55*u,y+24,'오른쪽 벽')
+ a('circle',{cx:ex,cy:ey,r:5,fill:'var(--viz-series-1)'})
+ a('path',{d:'M0 -10L8 8L0 5L-8 8Z',transform:'translate('+x+' '+fy+') rotate('+(turn?90:0)+')',fill:'var(--viz-series-2)',stroke:'var(--background)'})
+ label(turn?x+1.5*u:x+34,turn?fy-10:(fy+32)/2+3,(turn?3:4-n)+' m')
+ $('output').textContent=n+' m'
+ $('#result').textContent='아이폰 (0, '+n+')에서 '+(turn?'오른쪽 3 m를 관측한 점은 (3, '+n+')':'정면 '+(4-n)+' m를 관측한 점은 (0, 4)')
+}
+function save(){draw();window.exercise.setWidgetState({modelContent:{turn,n:+range.value}})}
+buttons.forEach((b,i)=>b.onclick=()=>{turn=i===1;save()});range.oninput=draw;range.onchange=save;draw()
+new ResizeObserver(draw).observe(document.body)
+</script>
+</body></html>

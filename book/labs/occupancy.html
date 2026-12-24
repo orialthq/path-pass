@@ -1,0 +1,133 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>걸을 수 있는 공간 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp8-sight">
+  <style>
+    #pp8-sight{--sky:var(--viz-series-1);--stone:color-mix(in srgb,var(--viz-series-2) 74%,var(--foreground));--ice:color-mix(in srgb,var(--sky) 15%,var(--background));--hair:color-mix(in srgb,var(--foreground) 15%,transparent);--faint:color-mix(in srgb,var(--foreground) 5%,var(--background));display:grid;gap:12px}
+    #pp8-sight .ps-head{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between}
+    #pp8-sight .ps-plot{display:block;width:100%;height:auto}
+    #pp8-sight .ps-plot text{font-family:inherit;font-weight:500;text-anchor:middle;dominant-baseline:central}
+    #pp8-sight .ps-key{display:flex;align-items:center;flex-wrap:wrap;gap:5px 16px}
+    #pp8-sight .ps-key span{display:inline-flex;gap:6px;align-items:center}
+    #pp8-sight .ps-key i{display:inline-block;width:12px;height:12px}
+    #pp8-sight .ps-unk{background:repeating-linear-gradient(135deg,var(--hair) 0 2px,var(--faint) 2px 5px)}
+    #pp8-sight .ps-end{background:var(--stone)}
+    #pp8-sight .ps-free{background:var(--ice);box-shadow:inset 0 0 0 1px var(--sky)}
+    #pp8-sight .ps-key .ps-ray{background:var(--sky);height:2px;width:18px}
+    #pp8-sight .ps-key .ps-dot{background:var(--stone);width:7px;height:7px;border-radius:50%}
+    #pp8-sight [hidden]{display:none}
+  </style>
+  <div class="ps-head"><h3>기둥 앞 P와 기둥 뒤 Q</h3><span class="text-small text-muted">가상 복도 한 높이의 단면</span></div>
+  <div class="viz-controls" role="group" aria-label="관측 단계">
+    <button class="btn" type="button" aria-pressed="false" data-map="0">A의 측정점만</button>
+    <button class="btn" type="button" aria-pressed="true" data-map="1">A에서 촬영</button>
+    <button class="btn" type="button" aria-pressed="false" data-map="2">B도 촬영</button>
+  </div>
+  <svg class="ps-plot" role="img" aria-label="두 촬영 위치에서 관측한 복도"></svg>
+  <div class="ps-key text-small" id="ps-gridlegend">
+    <span><i class="ps-free"></i>비어 있음</span>
+    <span><i class="ps-end"></i>점유</span>
+    <span><i class="ps-unk"></i>미확인</span>
+    <span><i class="ps-ray"></i>측정선 일부</span>
+  </div>
+  <div class="ps-key text-small" id="ps-dotlegend" hidden><span><i class="ps-dot"></i>표면 측정점</span></div>
+  <div class="ps-head tabular-nums" aria-live="polite" aria-atomic="true"><span id="ps-p"></span><span id="ps-q"></span><span class="text-small text-muted">한 칸 20 cm</span></div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp8-sight')
+    const find=s=>root.querySelector(s),svg=find('svg'),choices=Array.from(root.querySelectorAll('button'))
+    const W=26,H=17,eyeA=[4.5,6.5],eyeB=[21.5,6.5],P=[8.5,6.5],Q=[17.5,6.5]
+    const hit=(x,y)=>x===0||x===25||y===0||y===16||(x>=12&&x<14&&y>=5&&y<9)
+    const index=(x,y)=>Math.floor(y)*W+Math.floor(x)
+    function ray(start,angle,grid){
+      const [a,b]=start,dx=Math.cos(angle),dy=Math.sin(angle)
+      const i=dx>=0?1:-1,j=dy>=0?1:-1,du=1/Math.abs(dx),dv=1/Math.abs(dy)
+      let x=Math.floor(a),y=Math.floor(b),u=du/2,v=dv/2,t=0
+      while(!hit(x,y)){
+        if(grid)grid[index(x,y)]=1
+        if(u<v){x+=i;t=u;u+=du}else{y+=j;t=v;v+=dv}
+      }
+      if(grid)grid[index(x,y)]=2
+      return [a+t*dx,b+t*dy]
+    }
+    const scan=new Uint8Array(W*H),dots=new Map()
+    for(let k=0;k<2400;k++){
+      const end=ray(eyeA,k*Math.PI/1200,scan)
+      dots.set(end.map(n=>Math.round(n*4)).join('/'),end)
+    }
+    const both=scan.slice()
+    for(let k=0;k<2400;k++)ray(eyeB,k*Math.PI/1200,both)
+    let phase=1
+    function add(tag,attrs,label,parent=svg){
+      const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))
+      if(label!=null)el.textContent=label
+      parent.append(el)
+      return el
+    }
+    function draw(){
+      const width=Math.round(svg.getBoundingClientRect().width)||360,unit=width/W
+      const grid=phase===2?both:scan
+      const ink='var(--foreground)',paper='var(--background)',sky='var(--sky)',stone='var(--stone)'
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+width+' '+(unit*H))
+      const defs=add('defs',{})
+      const hatch=add('pattern',{id:'ps-unknown',patternUnits:'userSpaceOnUse',width:7,height:7},null,defs)
+      add('rect',{width:7,height:7,fill:'var(--faint)'},null,hatch)
+      add('path',{d:'M-1 1L1 -1M0 7L7 0M6 8L8 6',stroke:'var(--hair)','stroke-width':1.1},null,hatch)
+      const cells=['','','']
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        cells[grid[index(x,y)]]+='M'+x*unit+' '+y*unit+'h'+unit+'v'+unit+'h-'+unit+'Z'
+      }
+      if(phase){
+        cells.forEach((d,k)=>{if(d)add('path',{d,fill:['url(#ps-unknown)','var(--ice)',stone][k]})})
+      }
+      let lines=''
+      for(let x=0;x<=W;x++)lines+='M'+x*unit+' 0V'+H*unit
+      for(let y=0;y<=H;y++)lines+='M0 '+y*unit+'H'+width
+      add('path',{d:lines,fill:'none',stroke:'var(--hair)','stroke-width':.7})
+      const dot=([x,y],r,fill)=>add('circle',{cx:x*unit,cy:y*unit,r,fill})
+      if(!phase){
+        for(const p of dots.values())dot(p,Math.min(2.1,unit*.089),stone)
+      }else{
+        for(const origin of (phase===1?[eyeA]:[eyeA,eyeB])){
+          for(const offset of [-1.15,-.64,-.3,-.13,0,.21,.44,.86,1.32]){
+            const last=ray(origin,origin===eyeA?offset:Math.PI-offset)
+            add('line',{x1:origin[0]*unit,y1:origin[1]*unit,x2:last[0]*unit,y2:last[1]*unit,stroke:sky,'stroke-width':offset?1.1:2.4,opacity:offset?.44:1})
+            dot(last,offset?1.8:3,sky)
+          }
+        }
+      }
+      function tag(p,name,phone){
+        const x=p[0]*unit,y=p[1]*unit,r=Math.min(15,Math.max(10.5,.61*unit))
+        if(phone)add('rect',{x:x-r,y:y-r,width:r*2,height:r*2,rx:5,fill:'var(--primary)'})
+        else add('circle',{cx:x,cy:y,r:r-.5,fill:paper,stroke:ink,'stroke-width':1.25,'stroke-dasharray':grid[index(...p)]===0&&phase?'3 2':'none'})
+        add('text',{x,y,'font-size':r>13?14:12,fill:phone?'var(--primary-foreground)':ink},name)
+      }
+      tag(eyeA,'A',true)
+      if(phase===2)tag(eyeB,'B',true)
+      tag(P,'P',false);tag(Q,'Q',false)
+      const x=(phase===2?13:12.5)*unit,y=10.4*unit
+      add('path',{d:'M'+x+' '+(9.12*unit)+' V'+(y-9),stroke:ink,'stroke-width':1.1})
+      add('rect',{x:x-19,y:y-10,width:38,height:20,rx:4,fill:paper})
+      add('text',{x,y,fill:ink,'font-size':12},'기둥')
+      const status=p=>phase?['미확인','비어 있음','점유'][grid[index(...p)]]:'측정점 없음'
+      const p='P  '+status(P),q='Q  '+status(Q)
+      find('#ps-p').textContent=p;find('#ps-q').textContent=q
+      find('#ps-gridlegend').hidden=phase===0
+      find('#ps-dotlegend').hidden=phase!==0
+      choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===phase)))
+      svg.setAttribute('aria-label',choices[phase].textContent+'. 기둥 앞 '+p+', 기둥 뒤 '+q+'.')
+    }
+    function restore(state){
+      const n=(state?.modelContent??state)?.scanView
+      phase=[0,1,2].includes(n)?n:1;draw()
+    }
+    choices.forEach((b,i)=>b.addEventListener('click',()=>{
+      phase=i;draw()
+      window.exercise?.setWidgetState?.({modelContent:{scanView:phase},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(root)
+  })()
+  </script>
+</div>
+</body></html>

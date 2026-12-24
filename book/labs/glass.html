@@ -1,0 +1,155 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>유리와 센서 신뢰도 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp23-glass">
+  <style>
+    #pp23-glass{display:grid;gap:10px;--p23-rule:color-mix(in srgb,var(--foreground) 16%,var(--background));--p23-paper:color-mix(in srgb,var(--foreground) 4%,var(--background));--p23-edge:color-mix(in srgb,var(--foreground) 58%,var(--background));--p23-light:color-mix(in srgb,var(--viz-series-1) 77%,var(--foreground));--p23-surface:color-mix(in srgb,var(--viz-series-2) 74%,var(--foreground));--p23-glass:color-mix(in srgb,var(--viz-series-2) 20%,var(--background));--p23-air:color-mix(in srgb,var(--viz-series-1) 15%,var(--background))}
+    #pp23-glass .p23-drawing{display:block;width:100%;height:auto;min-width:0}
+    #pp23-glass .p23-drawing text{font-family:inherit;fill:var(--foreground);dominant-baseline:central}
+    #pp23-glass .p23-key,#pp23-glass .p23-key span,#pp23-glass .p23-details{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center}
+    #pp23-glass .p23-key span{gap:6px}
+    #pp23-glass .p23-key i{display:inline-block;width:19px;border-top:2px solid var(--p23-light)}
+    #pp23-glass .p23-key .p23-extension{border-top:2px dashed var(--p23-edge)}
+    #pp23-glass .p23-details{justify-content:space-between}
+    #pp23-glass .p23-key [hidden]{display:none}
+  </style>
+  <h3>정면 한 점으로 본 매장 입구</h3>
+  <div class="viz-controls" role="group" aria-label="빛이 닿는 상황">
+    <button type="button" class="btn" aria-pressed="true">열린 입구</button>
+    <button type="button" class="btn" aria-pressed="false">유리 너머</button>
+    <button type="button" class="btn" aria-pressed="false">유리 표면</button>
+    <button type="button" class="btn" aria-pressed="false">거울 반사</button>
+  </div>
+  <div class="p23-key text-small">
+    <span><i></i>빛이 간 경로</span>
+    <span id="p23-ghost" hidden><i class="p23-extension"></i>직선으로 추정한 경로</span>
+    <span>가상 평면도</span>
+  </div>
+  <svg class="p23-drawing tabular-nums" role="img" aria-label="입구의 실제 구조와 깊이 측정으로 추정한 공간"></svg>
+  <div class="p23-details tabular-nums" aria-live="polite" aria-atomic="true">
+    <span id="p23-depth"></span>
+    <strong id="p23-situation"></strong>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp23-glass')
+    const get=s=>root.querySelector(s),svg=get('svg'),bs=Array.from(root.querySelectorAll('button'))
+    const ink='var(--foreground)',paper='var(--background)',soft='var(--p23-paper)',rule='var(--p23-rule)',wall='var(--p23-edge)',blue='var(--p23-light)',accent='var(--p23-surface)',glaze='var(--p23-glass)',air='var(--p23-air)'
+    let mode=0
+    function node(tag,attrs,host=svg){
+      const n=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v))
+      host.appendChild(n)
+      return n
+    }
+    function rect(x,y,width,height,fill,rx=0,host=svg){return node('rect',{x,y,width,height,fill,rx},host)}
+    function line(x1,y1,x2,y2,stroke,weight=1,dash='',host=svg){return node('line',{x1,y1,x2,y2,stroke,'stroke-width':weight,'stroke-dasharray':dash||'none','stroke-linecap':'round'},host)}
+    function label(x,y,title,size=12,weight=500,anchor='middle'){
+      const t=node('text',{x,y,'font-size':size,'text-anchor':anchor,'font-weight':weight})
+      t.textContent=title
+    }
+    function disc(cx,cy,r,fill,stroke='none',width=1){node('circle',{cx,cy,r,fill,stroke,'stroke-width':width})}
+    function arrow(x1,y1,x2,y2,part){
+      line(x1,y1,x2,y2,blue,2.5)
+      const d=Math.atan2(y2-y1,x2-x1),x=x1+(x2-x1)*part,y=y1+(y2-y1)*part
+      for(const a of [d-.53,d+.53])line(x,y,x-7*Math.cos(a),y-7*Math.sin(a),blue,2)
+    }
+    function draw(){
+      const w=Math.round(svg.getBoundingClientRect().width)||360
+      const wide=w>=480,fs=wide?13:12,mirror=mode===3,glass=mode===1||mode===2
+      const depth=mode===2?2:5
+      const u=(w-62)/5.85,cam=32+.85*u,pane=cam+2*u,far=cam+5*u
+      const y=58+u,bottom=y+60,row=bottom+53
+      const columnX=pane-Math.sqrt(8)*u,columnY=y-u
+      const m=cam+depth*u
+      svg.replaceChildren()
+      svg.setAttribute('viewBox',[0,0,w,row+53].join(' '))
+      const pattern=node('pattern',{id:'p23-hatch',patternUnits:'userSpaceOnUse',width:8,height:8},node('defs',{}))
+      rect(0,0,8,8,soft,0,pattern)
+      line(0,8,8,0,rule,1,'',pattern)
+      rect(4,31,w-8,bottom-31,soft,9)
+      for(let k=-1;k<6;k++)line(cam+k*u,33,cam+k*u,bottom-1,rule,.7)
+      for(let k=-1;k<=1;k++){
+        const z=y+k*u
+        if(z<bottom-3)line(6,z,far,z,rule,.7)
+      }
+      const opening=mirror?'거울':glass?'유리벽':'열린 입구'
+      label(pane,13,opening+'  2 m',fs,600)
+      label(far+8,13,mirror?'추정 위치  5 m':'안쪽 벽  5 m',fs,500,'end')
+      const gap=wide?39:34,top=31
+      rect(pane-6,top,12,y-gap-top,wall,1)
+      rect(pane-6,y+gap,12,bottom-y-gap,wall,1)
+      if(!mirror){
+        rect(far,top,11,bottom-top,wall,1)
+        for(let a=top+7;a<bottom-4;a+=10)line(far+2,a,far+8,a-4,rule,1)
+      }
+      if(glass){
+        rect(pane-4,y-gap,8,2*gap,glaze)
+        for(const x of [pane-4,pane+4])line(x,y-gap,x,y+gap,accent,1.4)
+        for(const offset of [-20,-14,18,24])line(pane-4,y+offset+3,pane+4,y+offset-3,accent,1)
+      }
+      if(mirror){
+        const slope=3-Math.sqrt(8)
+        line(pane+slope*gap,y-gap,pane-slope*gap,y+gap,wall,8)
+        line(pane+slope*gap-2,y-gap,pane-slope*gap-2,y+gap,accent,3)
+        rect(columnX-12,columnY-13,12,24,wall,1)
+        label(columnX-1,columnY-25,'기둥',fs)
+        arrow(cam,y,pane,y,.59)
+        arrow(pane,y,columnX,columnY,.43)
+        disc(columnX,columnY,4,blue,paper,1)
+        line(pane+5,y,far,y,wall,2,'5 5')
+        disc(far,y,6,paper,wall,1.5)
+        line(far-3,y-3,far+3,y+3,ink,1.3)
+        line(far+3,y-3,far-3,y+3,ink,1.3)
+        label(far+6,y-24,'가짜 점',fs,500,'end')
+        label((cam+pane)/2,y+17,'2 m',12)
+        label((columnX+pane)/2,(columnY+y)/2-14,'3 m',12)
+      }else{
+        arrow(cam,y,m,y,depth===2 ? 0.58 : 0.66)
+        disc(m,y,5,blue,paper,1.3)
+        label((cam+m)/2,y-18,depth+' m',fs,600)
+      }
+      rect(cam-15,y-18,13,36,ink,3)
+      rect(cam-13,y-15,4,30,paper,1)
+      rect(cam-3,y-6,4,12,ink,1)
+      disc(cam,y,3,blue,paper,1)
+      label(cam-7,y+33,'아이폰',fs)
+      label(6,bottom+24,'깊이만으로 추정한 공간',fs,600,'start')
+      rect(cam,row-12,far-cam,24,'url(#p23-hatch)',3)
+      rect(cam,row-12,m-cam,24,air,3)
+      line(cam,row+12,m,row+12,blue,1.8)
+      for(let j=1;j<10;j++)line(cam+j*u/2,row-11,cam+j*u/2,row+10,paper,1)
+      rect(m-3,row-13,6,26,blue,1)
+      label((cam+m)/2,row,'빈 공간',fs)
+      if(depth===2)label((m+far)/2,row,'미확인',fs)
+      label(cam-14,row,'시작',12,500,'end')
+      for(const k of [0,2,5]){
+        const x=cam+k*u
+        line(x,row+16,x,row+22,wall)
+        label(x,row+35,k+' m',fs,k===depth?650:400)
+      }
+      const result=['실제 입구 열림','유리벽 누락','유리벽 위치와 일치','거울 뒤에 가짜 점'][mode]
+      get('#p23-depth').textContent='정면 깊이 '+depth+' m'
+      get('#p23-situation').textContent=result
+      get('#p23-ghost').hidden=!mirror
+      svg.setAttribute('aria-label','2 m 지점의 '+opening+'. '+(mirror?'빛이 거울까지 2 m, 거울에서 기둥까지 3 m 이동해. ':'')+'정면 깊이 '+depth+' m로 추정. '+result+'.')
+      bs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
+    }
+    function restore(s){
+      const i=s?.modelContent?.scene
+      mode=Number.isInteger(i)&&i>=0&&i<bs.length?i:0
+      draw()
+    }
+    bs.forEach((b,i)=>b.addEventListener('click',()=>{
+      mode=i
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{scene:i,scenario:b.textContent},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(root)
+    else window.addEventListener('resize',draw)
+  })()
+  </script>
+</div>
+</body></html>

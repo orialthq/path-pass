@@ -1,0 +1,148 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>지연 보정과 실시간 처리 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp30-latency">
+  <style>
+    #pp30-latency{display:grid;gap:12px;min-width:0;--p30-now:color-mix(in srgb,var(--viz-series-1) 78%,var(--foreground));--p30-old:color-mix(in srgb,var(--viz-series-2) 75%,var(--foreground));--p30-mall:color-mix(in srgb,var(--foreground) 6%,var(--background));--p30-edge:color-mix(in srgb,var(--foreground) 28%,var(--background));--p30-sub:color-mix(in srgb,var(--foreground) 72%,var(--background));--p30-tile:color-mix(in srgb,var(--foreground) 10%,var(--background))}
+    #pp30-latency .p30-setting{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,222px),1fr));gap:6px 22px;min-width:0}
+    #pp30-latency .p30-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;justify-content:space-between}
+    #pp30-latency .p30-map{width:100%;height:auto;display:block}
+    #pp30-latency .p30-map text{font-family:inherit;dominant-baseline:central;text-anchor:middle}
+    #pp30-latency .p30-tags{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
+    #pp30-latency .p30-tags span{display:inline-flex;align-items:center;gap:6px}
+    #pp30-latency .p30-tags i{width:12px;height:12px;border-radius:50%;background:var(--p30-now)}
+    #pp30-latency .p30-tags .p30-start{border:2.5px solid var(--p30-old);background:transparent;border-radius:3px}
+    #pp30-latency .p30-motion{font-weight:500}
+  </style>
+  <h3>서버 응답이 도착한 순간</h3>
+  <div class="p30-setting">
+    <div>
+      <div class="p30-row"><label for="p30-delay">촬영부터 응답까지</label><output class="tabular-nums" for="p30-delay">2.0초</output></div>
+      <input type="range" class="form-range" id="p30-delay" min="0" max="3" step="0.1" value="2">
+    </div>
+    <div>
+      <div class="p30-row"><label for="p30-speed">걷는 속도</label><output class="tabular-nums" for="p30-speed">1.5 m/s</output></div>
+      <input type="range" class="form-range" id="p30-speed" min="0" max="2" step="0.1" value="1.5">
+    </div>
+  </div>
+  <div class="viz-controls" role="group" aria-label="이동 경로">
+    <button type="button" class="btn" aria-pressed="true">2 m 앞에서 좌회전</button>
+    <button type="button" class="btn" aria-pressed="false">계속 직진</button>
+  </div>
+  <div class="p30-tags tabular-nums">
+    <span><i class="p30-start"></i>촬영 당시 (30, 15) 동쪽</span>
+    <span><i></i><b id="p30-location" class="p30-motion"></b></span>
+  </div>
+  <svg class="p30-map tabular-nums" role="img" aria-label="사진을 찍은 위치와 VIO 이동 기록을 반영한 현재 위치"></svg>
+  <div class="p30-row tabular-nums" aria-live="polite" aria-atomic="true">
+    <span id="p30-walk"></span>
+    <strong id="p30-turn"></strong>
+  </div>
+  <script>
+    (()=>{
+      const root=document.getElementById('pp30-latency')
+      const $=s=>root.querySelector(s)
+      const svg=$('svg'),delay=$('#p30-delay'),speed=$('#p30-speed')
+      const btns=Array.from(root.querySelectorAll('button')),outputs=root.querySelectorAll('output')
+      let turn=true
+      const col=name=>'var(--p30-'+name+')'
+      const ink='var(--foreground)',paper='var(--background)'
+      const fmt=n=>String(Math.round(n*100)/100)
+      function put(tag,props,content){
+        const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+        for(const [key,val] of Object.entries(props))el.setAttribute(key,String(val))
+        if(content!==undefined)el.textContent=content
+        svg.append(el)
+        return el
+      }
+      function label(x,y,t,sz=12,c=col('sub'),weight=400){
+        put('text',{x,y,'font-size':sz,'font-weight':weight,fill:c},t)
+      }
+      function path(d,c,t=1,extra={}){
+        put('path',{d,stroke:c,'stroke-width':t,'stroke-linejoin':'round','stroke-linecap':'round',fill:'none',...extra})
+      }
+      function render(){
+        const t=+delay.value,v=+speed.value,walk=Math.round(t*v*100)/100
+        const east=turn?Math.min(walk,2):walk,north=walk-east,up=turn&&walk>=2
+        const now='현재 ('+fmt(30+east)+', '+fmt(15+north)+') '+(up?'북쪽':'동쪽')
+        const turnInfo=walk===2?'갈림길 도착':walk<2?'갈림길까지 '+fmt(2-walk)+' m':(turn?'좌회전 후 ':'갈림길 직진 후 ')+fmt(walk-2)+' m'
+        outputs[0].textContent=t.toFixed(1)+'초'
+        outputs[1].textContent=v.toFixed(1)+' m/s'
+        delay.setAttribute('aria-valuetext',outputs[0].textContent)
+        speed.setAttribute('aria-valuetext','초당 '+v.toFixed(1)+' 미터')
+        btns.forEach((b,i)=>b.setAttribute('aria-pressed',String((i===0)===turn)))
+        $('#p30-location').textContent=now
+        $('#p30-walk').textContent='기다리는 동안 '+fmt(walk)+' m 이동'
+        $('#p30-turn').textContent=turnInfo
+        const W=Math.round(svg.getBoundingClientRect().width)||360
+        const s=Math.min(50,(W-20)/8),X=(W-6*s)/2,Y=4*s+24,J=X+2*s,a=s*.54,H=Y+a+36
+        const cx=X+east*s,cy=Y-north*s
+        svg.replaceChildren()
+        svg.setAttribute('viewBox','0 0 '+W+' '+H)
+        svg.setAttribute('aria-label','가상 복도. '+t.toFixed(1)+'초 동안 동쪽으로 '+fmt(east)+' m, 북쪽으로 '+fmt(north)+' m 이동. '+now+'. '+turnInfo)
+        const left=J-a,right=J+a,bottom=Y-a
+        for(let x=J-6*s;x<W;x+=s){
+          if(x>0)path('M'+x+' '+bottom+' V'+(Y+a),col('tile'),.8)
+        }
+        for(let i=0;i<4;i++)path('M'+left+' '+(Y-(i+1)*s)+' H'+right,col('tile'),.8)
+        function shop(x,w,kind){
+          put('rect',{x,y:1,width:w,height:bottom-1,rx:4,fill:col('mall'),stroke:col('edge'),'stroke-width':1})
+          const u=x+w/2,h=bottom*.42
+          path('M'+(u-14)+' '+bottom+' h28',paper,3)
+          path('M'+(u-14)+' '+bottom+' v-14 M'+(u+14)+' '+bottom+' v-14',col('edge'))
+          path('M'+(u-14)+' '+(bottom-14)+' a14 14 0 0 1 14 14 M'+(u+14)+' '+(bottom-14)+' a14 14 0 0 0 -14 14',col('edge'),.8)
+          const icon=kind===0?'M-12 -6 H7 V-1 Q7 7 0 7 H-5 Q-12 7 -12 -1 Z M7 -4 H10 C16 -4 15 3 7 3 M-14 10 H10 M-7 -11 V-14 M0 -11 V-14':'M0 -6 Q-5 -11 -14 -9 V8 Q-5 6 0 11 Q5 6 14 8 V-9 Q5 -11 0 -6 V11'
+          path(icon,col('sub'),1.4,{transform:'translate('+u+' '+h+')'})
+          label(u,h+29,kind===0?'카페':'서점',13)
+        }
+        shop(1,left-1,0)
+        shop(right,W-right-1,1)
+        if(W>530){
+          const u=W-38
+          path('M'+u+' 56 v-24 m-6 7 l6 -7 6 7',col('sub'),1.6)
+          label(u,18,'북쪽')
+        }
+        path('M1 '+(Y+a)+' H'+(W-1),col('edge'),1)
+        for(let i=0;i<=6;i++){
+          const px=X+i*s
+          path('M'+px+' '+(Y+a)+' v5',col('edge'))
+          if(i===0||i===2||i===6)label(px,Y+a+19,i===0?'촬영 지점':i===2?'갈림길':'6 m')
+          else if(i===4)label(px,Y+a+19,'4 m')
+        }
+        const plan='M'+X+' '+Y+' H'+(turn?J:X+6*s)+(turn?' V'+(Y-4*s):'')
+        path(plan,col('edge'),2.5,{'stroke-dasharray':'4 6'})
+        path('M'+X+' '+Y+' H'+cx+' V'+cy,col('now'),4)
+        put('rect',{x:X-13,y:Y-13,width:26,height:26,rx:5,stroke:col('old'),'stroke-width':3,fill:paper})
+        path('M'+(X-6)+' '+Y+' h12 m-5 -5 l5 5 -5 5',col('old'),2)
+        put('circle',{cx,cy,r:10,fill:col('now'),stroke:paper,'stroke-width':2})
+        put('path',{transform:'translate('+cx+' '+cy+') rotate('+(up?-90:0)+')',d:'M-5 -5 L6 0 L-5 5 L-2 0 Z',fill:paper})
+      }
+      function save(){
+        window.exercise?.setWidgetState?.({modelContent:{delaySeconds:+delay.value,metersPerSecond:+speed.value,turnLeft:turn},privateContent:null})?.catch(()=>{})
+      }
+      function restore(state){
+        const p=state?.modelContent||{}
+        const valid=(v,max,d)=>Number.isFinite(v)&&v>=0&&v<=max?Math.round(v*10)/10:d
+        delay.value=String(valid(p.delaySeconds,3,2))
+        speed.value=String(valid(p.metersPerSecond,2,1.5))
+        turn=typeof p.turnLeft==='boolean'?p.turnLeft:true
+        render()
+      }
+      for(const el of [delay,speed]){
+        el.addEventListener('input',render)
+        el.addEventListener('change',()=>{render();save()})
+      }
+      btns.forEach((b,i)=>b.addEventListener('click',()=>{turn=i===0;render();save()}))
+      restore(window.exercise?.widgetState)
+      window.addEventListener('pp:restore',e=>{
+        const g=e.detail?.globals
+        if(g&&'widgetState' in g)restore(g.widgetState)
+      })
+      if(typeof ResizeObserver!=='undefined'){
+        let previous=0
+        new ResizeObserver(entries=>{
+          const w=Math.round(entries[0].contentRect.width)
+          if(w!==previous){previous=w;render()}
+        }).observe(svg)
+      }
+    })()
+  </script>
+</div>
+</body></html>

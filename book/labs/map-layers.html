@@ -1,0 +1,164 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PathPass 전체 구조 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp31-layers">
+  <style>
+    #pp31-layers{display:grid;gap:11px;min-width:0;--p31-ink:var(--foreground);--p31-bg:var(--background);--p31-faint:color-mix(in srgb,var(--foreground) 6%,var(--background));--p31-edge:color-mix(in srgb,var(--foreground) 29%,var(--background));--p31-text:color-mix(in srgb,var(--foreground) 75%,var(--background));--p31-blue:color-mix(in srgb,var(--viz-series-1) 78%,var(--foreground));--p31-orange:color-mix(in srgb,var(--viz-series-2) 73%,var(--foreground));--p31-soft:color-mix(in srgb,var(--viz-series-1) 11%,var(--background));--p31-scan:color-mix(in srgb,var(--viz-series-1) 45%,var(--background));--p31-light:color-mix(in srgb,var(--foreground) 12%,var(--background))}
+    #pp31-layers .p31-figure{width:100%;height:auto;display:block;min-width:0}
+    #pp31-layers .p31-figure text{font-family:inherit;dominant-baseline:central}
+    #pp31-layers .p31-desc{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px}
+  </style>
+  <h3>코엑스 가상 복도 한 구역</h3>
+  <div class="viz-controls" role="group" aria-label="같은 공간을 처리하는 단계">
+    <button class="btn" type="button" aria-pressed="true">벽과 바닥</button>
+    <button class="btn" type="button" aria-pressed="false">위치 인식</button>
+    <button class="btn" type="button" aria-pressed="false">경로 그래프</button>
+    <button class="btn" type="button" aria-pressed="false">첫 안내</button>
+  </div>
+  <svg class="p31-figure tabular-nums" role="img" aria-label="도서관 입구와 두 갈림길이 있는 가상 복도를 위에서 본 그림"></svg>
+  <div class="p31-desc tabular-nums" aria-live="polite" aria-atomic="true">
+    <strong id="p31-name"></strong>
+    <span id="p31-detail"></span>
+  </div>
+  <script>
+    (()=>{
+      const root=document.getElementById('pp31-layers')
+      const svg=root.querySelector('svg'),choices=Array.from(root.querySelectorAll('button'))
+      const el=(name,attrs,txt)=>{
+        const n=document.createElementNS('http://www.w3.org/2000/svg',name)
+        Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)))
+        if(txt!==undefined)n.textContent=txt
+        svg.append(n)
+        return n
+      }
+      const C=k=>'var(--p31-'+k+')'
+      const stroke=(d,c,w=1,attrs={})=>el('path',{d,stroke:C(c),'stroke-width':w,fill:'none','stroke-linecap':'round','stroke-linejoin':'round',...attrs})
+      const label=(x,y,txt,anchor='middle',weight=400,size=12,c='text')=>el('text',{x,y,fill:C(c),'text-anchor':anchor,'font-weight':weight,'font-size':size},txt)
+      const dot=(x,y,r,c,props={})=>el('circle',{cx:x,cy:y,r,fill:C(c),...props})
+      const modes=[
+        ['LiDAR로 측정한 3D 점','벽의 경계와 복도 바닥','위에서 본 점 구름. 카페와 매장 사이에 세로 통로가 있고 위쪽과 아래쪽 가로 통로가 연결돼 있어.'],
+        ['촬영 지점 (30, 15)','카메라 방향은 동쪽','카메라가 동쪽을 향해 찍은 사진에서 매장의 모서리와 맞은편 벽의 특징점을 찾았어.'],
+        ['갈림길 사이 5 m','위쪽 갈림길에서 입구까지 6 m','아래쪽 갈림길에서 북쪽으로 5미터를 가면 위쪽 갈림길이야. 거기서 동쪽으로 6미터 떨어진 곳이 도서관 입구야.'],
+        ['4 m 앞에서 우회전','도서관 입구까지 10 m','촬영 위치에서 동쪽으로 2미터, 북쪽으로 1미터 이동했어. 현재 좌표는 32, 16. 북쪽으로 4미터 이동 후 우회전하면 입구까지 6미터 남아.']
+      ]
+      let stage=0
+      function draw(){
+        const W=Math.round(svg.getBoundingClientRect().width)||360
+        const s=Math.min(46,(W-32)/10)
+        const X=x=>W/2+(x-33.5)*s,Y=y=>31+(21-y)*s
+        const H=Y(14)+31,x0=5,x1=W-5,lo=X(31),hi=X(33),top=Y(19),bt=Y(16)
+        const A=[X(30),Y(15)],B=[X(32),Y(15)],D=[X(32),Y(20)],E=[X(38),Y(20)],F=[X(32),Y(16)]
+        const coords=p=>p[0]+' '+p[1]
+        const chain=(points,c,w,attrs={})=>stroke('M'+points.map(coords).join(' L'),c,w,attrs)
+        const [title,detail,alt]=modes[stage]
+        root.querySelector('#p31-name').textContent=title
+        root.querySelector('#p31-detail').textContent=detail
+        choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)))
+        svg.replaceChildren()
+        svg.setAttribute('viewBox','0 0 '+W+' '+H)
+        svg.setAttribute('aria-label',alt)
+        let seed=27
+        const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647}
+        const walls=[
+          [x0,Y(21),x1,Y(21)],[x0,Y(14),x1,Y(14)],
+          [x0,top,lo,top],[x0,bt,lo,bt],[lo,top,lo,bt],
+          [hi,top,x1,top],[hi,bt,x1,bt],[hi,top,hi,bt]
+        ]
+        const symbol=(u,v,d,scale=1)=>stroke(d,'text',1.35,{transform:'translate('+u+' '+v+') scale('+scale+')'})
+        const shop=(a,b,coffee)=>{
+          const mid=(a+b)/2,h=(bt+top)/2
+          el('rect',{x:a,y:top,width:b-a,height:bt-top,fill:C('faint')})
+          if(coffee)symbol(mid,h-12,'M-12 -5 H7 V-1 Q7 8 1 8 H-5 Q-12 8 -12 -1 Z M7 -4 H10 Q16 0 10 3 H7 M-13 11 H10 M-7 -10 V-14 M0 -10 V-14')
+          else symbol(mid,h-12,'M-13 -2 L-10 -10 H10 L13 -2 Q10 4 6.5 -2 Q3 4 0 -2 Q-3 4 -6.5 -2 Q-10 4 -13 -2 M-11 2 V11 H11 V2 M-3 11 V4 H3 V11')
+          label(mid,h+16,coffee?'카페':'매장','middle',500,13)
+        }
+        if(stage===0){
+          el('rect',{x:x0,y:Y(21),width:x1-x0,height:Y(14)-Y(21),fill:C('soft')})
+          let floor=''
+          for(let y=Y(21)+4;y<Y(14)-2;y+=6){
+            for(let x=x0+4;x<x1-2;x+=6){
+              if((y>top&&y<bt&&(x<lo||x>hi))||rnd()<.13)continue
+              floor+='M'+(x+2*rnd()-1).toFixed(1)+' '+(y+2*rnd()-1).toFixed(1)+'h.1'
+            }
+          }
+          stroke(floor,'scan',1.8)
+        }
+        shop(x0,lo,true)
+        shop(hi,x1,false)
+        for(const [x,y,u,v] of walls){
+          if(stage===0){
+            let cloud=''
+            const n=Math.ceil(Math.hypot(x-u,y-v)/1.85)
+            for(let i=0;i<=n;i++){
+              cloud+='M'+(x+(u-x)*i/n+4*rnd()-2).toFixed(1)+' '+(y+(v-y)*i/n+4*rnd()-2).toFixed(1)+'h.1'
+            }
+            stroke(cloud,'blue',2.6)
+          }else chain([[x,y],[u,v]],'edge',1.4)
+        }
+        label(W-5,11,'별마당도서관 입구','end',500,13,'ink')
+        stroke('M'+E[0]+' 22 V'+(E[1]-13),'edge',1.2)
+        const pin=(p,north)=>{
+          dot(...p,10.5,'blue',{stroke:C('bg'),'stroke-width':2})
+          el('path',{d:'M-5 -5 L6 0 L-5 5 L-2 0 Z',fill:C('bg'),transform:'translate('+coords(p)+') rotate('+(north?-90:0)+')'})
+        }
+        if(stage===1){
+          const marks=[[33,16],[35.5,16],[37,16],[33.6,14],[35,14],[37,14]].map(([x,y])=>[X(x),Y(y)])
+          const fan=[A,marks[0],marks[2],marks[5],marks[3]]
+          el('polygon',{points:fan.map(p=>p.join(',')).join(' '),fill:C('soft')})
+          for(const p of marks){
+            chain([A,p],'scan',1.2,{'stroke-dasharray':'4 3'})
+            el('rect',{x:p[0]-3.8,y:p[1]-3.8,width:7.6,height:7.6,fill:C('orange'),stroke:C('bg'),'stroke-width':1,transform:'rotate(45 '+coords(p)+')'})
+          }
+          pin(A,false)
+          label(A[0],H-12,'촬영 위치')
+          label(X(35.4),H-12,'사진과 일치한 점')
+        }
+        if(stage===2){
+          const nodes=[[X(29),D[1]],D,E,[X(29),B[1]],B,[X(37.7),B[1]]]
+          chain(nodes.slice(0,3),'blue',3)
+          chain(nodes.slice(3),'blue',3)
+          chain([B,D],'blue',3)
+          for(const p of nodes)dot(...p,5.6,'bg',{stroke:C('blue'),'stroke-width':2.5})
+          label(B[0]+8,(B[1]+D[1])/2,'5 m','start',500,12,'ink')
+          label((D[0]+E[0])/2,D[1]-15,'6 m','middle',500,12,'ink')
+          label(B[0],H-12,'아래쪽 갈림길')
+        }
+        if(stage===3){
+          chain([A,B,F],'text',2.1,{'stroke-dasharray':'4 5'})
+          dot(...A,5,'bg',{stroke:C('text'),'stroke-width':2})
+          chain([F,D,E],'blue',5)
+          stroke('M-6 -6 L0 0 L-6 6','blue',2.5,{transform:'translate('+(D[0]+.72*s)+' '+D[1]+')'})
+          pin(F,true)
+          label(F[0]+9,(F[1]+D[1])/2,'4 m','start',500,12,'ink')
+          label((D[0]+E[0])/2,D[1]-15,'6 m','middle',500,12,'ink')
+          label(A[0],H-12,'촬영 지점')
+          label(X(35),H-12,'현재 (32, 16)','middle',500,12,'ink')
+        }
+        if(stage===0)label(W/2,H-12,'위에서 본 점 구름')
+        el('rect',{x:E[0]-6,y:E[1]-6,width:12,height:12,rx:1.5,fill:C('orange'),stroke:C('bg'),'stroke-width':1.8})
+        if(stage!==0)label(x0+6,11,'북쪽','start')
+        if(stage!==0)stroke('M43 18 V4 M39 8 L43 4 L47 8','text',1.3)
+      }
+      function restore(state){
+        const i=state?.modelContent?.stage
+        stage=Number.isInteger(i)&&i>=0&&i<modes.length?i:0
+        draw()
+      }
+      choices.forEach((b,i)=>b.addEventListener('click',()=>{
+        stage=i
+        draw()
+        window.exercise?.setWidgetState?.({modelContent:{stage,layer:b.textContent},privateContent:null})?.catch(()=>{})
+      }))
+      restore(window.exercise?.widgetState)
+      window.addEventListener('pp:restore',e=>{
+        const g=e.detail?.globals
+        if(g&&'widgetState' in g)restore(g.widgetState)
+      })
+      if(typeof ResizeObserver!=='undefined'){
+        let prior=0
+        new ResizeObserver(entries=>{
+          const w=Math.round(entries[0].contentRect.width)
+          if(w!==prior){prior=w;draw()}
+        }).observe(svg)
+      }
+    })()
+  </script>
+</div>
+</body></html>

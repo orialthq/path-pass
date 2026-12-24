@@ -1,0 +1,106 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>공정한 비교 실험 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp26-pairs">
+  <style>
+    #pp26-pairs{display:grid;gap:11px;--t26-a:color-mix(in srgb,var(--viz-series-1) 75%,var(--foreground));--t26-b:color-mix(in srgb,var(--viz-series-2) 75%,var(--foreground));--t26-rule:color-mix(in srgb,var(--foreground) 15%,var(--background));--t26-pale:color-mix(in srgb,var(--foreground) 5%,var(--background))}
+    #pp26-pairs .t26-results{display:grid;gap:10px}
+    #pp26-pairs .t26-head{display:flex;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;align-items:baseline}
+    #pp26-pairs .t26-rows{display:grid;gap:5px}
+    #pp26-pairs .t26-row{display:grid;grid-template-columns:58px minmax(0,1fr) 98px;gap:10px;align-items:center;min-height:21px}
+    #pp26-pairs .t26-row>span:last-child{text-align:end}
+    #pp26-pairs .t26-track{display:flex;align-items:center;height:11px;background:var(--t26-pale)}
+    #pp26-pairs .t26-bar{height:100%;background:var(--t26-a)}
+    #pp26-pairs .t26-row[data-type="pf"] .t26-bar{background:repeating-linear-gradient(120deg,var(--t26-b) 0 4px,color-mix(in srgb,var(--t26-b) 60%,var(--background)) 4px 6px)}
+    #pp26-pairs .t26-run{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}
+    #pp26-pairs .t26-case{padding:9px 0;border-top:1px solid var(--t26-rule)}
+    #pp26-pairs .t26-reading{display:grid;gap:6px;justify-items:center;padding:4px 1px}
+    #pp26-pairs .t26-run>span:not(:first-child){text-align:center}
+    #pp26-pairs .t26-run .t26-reading[data-counted="true"]{background:color-mix(in srgb,var(--t26-a) 10%,var(--background));border-radius:6px}
+    #pp26-pairs .t26-run .t26-reading[data-type="pf"][data-counted="true"]{background:color-mix(in srgb,var(--t26-b) 12%,var(--background))}
+    #pp26-pairs .t26-tag{display:flex;align-items:center;justify-content:center;gap:5px}
+    #pp26-pairs .t26-tag i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--t26-a)}
+    #pp26-pairs .t26-tag:last-child i{border-radius:1px;background:var(--t26-b)}
+  </style>
+  <h3>모퉁이 B의 위치 오차</h3>
+  <div class="viz-controls" role="group" aria-label="평균에 포함할 왕복 기록">
+    <button class="btn" type="button" aria-pressed="true">각자 나온 기록</button>
+    <button class="btn" type="button" aria-pressed="false">둘 다 나온 기록</button>
+  </div>
+  <div class="tabular-nums">
+    <div class="t26-run text-small" style="margin-bottom:7px">
+      <span>가상 실험</span>
+      <span class="t26-tag"><i></i>VIO</span>
+      <span class="t26-tag"><i></i>파티클 필터</span>
+    </div>
+    <div id="t26-trials"></div>
+  </div>
+  <div class="t26-results tabular-nums" aria-live="polite" aria-atomic="true">
+    <div class="t26-head"><strong>평균 위치 오차</strong><span id="t26-status" class="text-small"></span></div>
+    <div class="t26-rows">
+      <div class="t26-row" data-type="vio">
+        <span>VIO</span>
+        <div class="t26-track" aria-hidden="true"><div class="t26-bar"></div></div>
+        <span class="t26-mean"></span>
+      </div>
+      <div class="t26-row" data-type="pf">
+        <span>PF</span>
+        <div class="t26-track" aria-hidden="true"><div class="t26-bar"></div></div>
+        <span class="t26-mean"></span>
+      </div>
+    </div>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp26-pairs')
+    const one=q=>root.querySelector(q),all=q=>Array.from(root.querySelectorAll(q))
+    const rows=[[20,30],[40,50],[240,null]],buttons=all('button'),types=['vio','pf']
+    function make(name,text,host){
+      const span=document.createElement('span')
+      span.className=name
+      span.textContent=text
+      host.appendChild(span)
+      return span
+    }
+    const samples=rows.map((row,i)=>{
+      const group=document.createElement('div')
+      group.className='t26-run t26-case'
+      one('#t26-trials').appendChild(group)
+      make('text-small',(i+1)+'회차',group)
+      return row.map((cm,k)=>{
+        const item=make('t26-reading','',group)
+        item.dataset.type=types[k]
+        make('',cm===null?'결과 없음':(cm/100).toFixed(2)+' m',item)
+        const state=make('text-small','',item)
+        return {item,state}
+      })
+    })
+    function render(paired){
+      const values=[[],[]]
+      rows.forEach((r,i)=>r.forEach((cm,j)=>{
+        const use=cm!==null&&(!paired||r.every(x=>x!==null))
+        const {state,item}=samples[i][j]
+        item.dataset.counted=String(use)
+        state.textContent=cm===null?'걸음 기록 누락':use?'평균에 포함':'비교에서 제외'
+        if(use)values[j].push(cm)
+      }))
+      all('.t26-row').forEach((row,j)=>{
+        const list=values[j],n=list.length,avg=list.reduce((a,b)=>a+b,0)/n
+        row.querySelector('.t26-bar').style.width=avg/100*100+'%'
+        row.querySelector('.t26-mean').textContent=(avg/100).toFixed(2)+' m ('+n+'회)'
+      })
+      one('#t26-status').textContent=paired?'공통 2회 비교':'비교 횟수 불일치'
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(paired))))
+    }
+    function restore(s){render(s?.modelContent?.paired===true)}
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      const paired=i===1
+      render(paired)
+      window.exercise?.setWidgetState?.({modelContent:{paired},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+  })()
+  </script>
+</div>
+</body></html>

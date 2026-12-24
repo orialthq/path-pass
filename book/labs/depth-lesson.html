@@ -1,0 +1,111 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>깊이 지도 읽기 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp-depth-lesson">
+  <style>
+    #pp-depth-lesson { container-type:inline-size; --near:var(--viz-series-2); --far:var(--viz-series-1); --rule:color-mix(in srgb,var(--foreground) 22%,transparent); --paper:var(--background); color:var(--foreground) }
+    #pp-depth-lesson .pp-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--font-size-base)*1.55);align-items:center;margin-block:var(--font-size-base)}
+    #pp-depth-lesson .pp-label {display:flex;gap:calc(var(--font-size-base)*.5);justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+    #pp-depth-lesson .pp-top {display:block;width:100%;height:auto}
+    #pp-depth-lesson .pp-top text {fill:var(--foreground);font-family:inherit}
+    #pp-depth-lesson .pp-image {position:relative;background:color-mix(in srgb,var(--far) 13%,var(--paper));overflow:hidden;height:calc(var(--font-size-base)*7);margin-top:calc(var(--font-size-base)*.5);margin-bottom:var(--font-size-base)}
+    #pp-depth-lesson .pp-wall {position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),var(--rule) calc(20% - 1px) 20%);background-position:50%}
+    #pp-depth-lesson .pp-wall::before {content:"";position:absolute;inset:14% 0 auto;height:6%;background:color-mix(in srgb,var(--far) 38%,transparent);border-bottom:1px solid var(--rule)}
+    #pp-depth-lesson .pp-pillar {position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:32%;background:linear-gradient(90deg,color-mix(in srgb,var(--near) 43%,var(--paper)) 0 5%,color-mix(in srgb,var(--near) 22%,var(--paper)) 5% 95%,color-mix(in srgb,var(--near) 43%,var(--paper)) 95%)}
+    #pp-depth-lesson .pp-pillar::after {content:"";position:absolute;top:10%;left:5%;width:90%;height:9%;background:var(--near);opacity:.65}
+    #pp-depth-lesson .pp-line {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;position:absolute;inset:0}
+    #pp-depth-lesson .pp-line i {justify-self:center;width:9px;height:9px;background:var(--the-color);border-radius:50%;box-shadow:0 0 0 2px var(--paper)}
+    #pp-depth-lesson .pp-depth {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:calc(var(--font-size-base)*.5)}
+    #pp-depth-lesson .pp-depth div {text-align:center;padding-block:calc(var(--font-size-base)*.6);background:color-mix(in srgb,var(--the-color) 15%,transparent);color:var(--foreground)}
+    #pp-depth-lesson .pp-depth span {display:block}
+    #pp-depth-lesson .pp-depth b {font-weight:500}
+    #pp-depth-lesson [data-kind="wall"] {--the-color:var(--far)}
+    #pp-depth-lesson [data-kind="pillar"] {--the-color:var(--near)}
+    @container (max-width:580px) {#pp-depth-lesson .pp-layout{grid-template-columns:100%;gap:calc(var(--font-size-base)*.65)} #pp-depth-lesson .pp-image{height:calc(var(--font-size-base)*5)}}
+  </style>
+  <div class="viz-controls" role="group" aria-label="예시 속 아이폰 위치">
+    <button type="button" class="btn" aria-pressed="true" data-dist="0">처음 위치</button>
+    <button type="button" class="btn" aria-pressed="false" data-dist="1">1 m 앞으로</button>
+  </div>
+  <div class="pp-layout">
+    <div>
+      <div class="pp-label"><h3>위에서 본 복도</h3><span class="text-small text-muted">가상 예시</span></div>
+      <svg class="pp-top" role="img" aria-label="벽과 기둥을 바라보는 아이폰"></svg>
+    </div>
+    <div>
+      <div class="pp-label"><h3>카메라에 보이는 모습</h3><span class="text-small text-muted">가운데 한 줄</span></div>
+      <div class="pp-image" role="img" aria-label="기둥과 양쪽 벽을 가로지르는 측정 지점 다섯 곳">
+        <div class="pp-wall"></div>
+        <div class="pp-pillar"></div>
+        <div class="pp-line" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <h3>같은 다섯 곳의 깊이</h3>
+      <div class="pp-depth tabular-nums" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const root = document.getElementById('pp-depth-lesson')
+      const get = s => root.querySelector(s)
+      const svg = get('.pp-top')
+      const buttons = Array.from(root.querySelectorAll('[data-dist]'))
+      const dots = get('.pp-line').children
+      const slopes = [-.5,-.25,0,.25,.5]
+      let dist = 0
+      function draw() {
+        const W = Math.round(svg.getBoundingClientRect().width) || 320
+        const mid = W / 2, s = Math.min(48,(W-26)/5), top = 36, H = top+4*s+41
+        const wall = 4-dist, pillar = 2-dist, py = top+2*s, start = top+4*s, phone = top+wall*s
+        svg.setAttribute('viewBox',[0,0,W,H].join(' '))
+        svg.setAttribute('aria-label','아이폰이 처음 위치에서 '+dist+' m 전진한 상태. 기둥 앞면의 깊이 '+pillar+' m, 뒷벽의 깊이 '+wall+' m.')
+        svg.replaceChildren()
+        const add = (tag,atts,label) => {
+          const n = document.createElementNS('http://www.w3.org/2000/svg',tag)
+          for (const [k,v] of Object.entries(atts)) n.setAttribute(k,v)
+          if (label) n.textContent = label
+          svg.append(n)
+        }
+        const word=(x,y,t)=>add('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle'},t)
+        const line=(x1,y1,x2,y2,stroke,width=1,opacity=1)=>add('line',{x1,y1,x2,y2,stroke,'stroke-width':width,opacity})
+        const fill=(x,y,width,height,color)=>add('rect',{x,y,width,height,fill:color})
+        const fg='var(--foreground)', edge='var(--rule)', far='var(--far)',near='var(--near)'
+        const half=2.5*s
+        for(let i=-2;i<=2;i++)line(mid+i*s,top,mid+i*s,start,edge,1,.5)
+        for(let i=1;i<=4;i++)line(mid-half,top+i*s,mid+half,top+i*s,edge,1,.5)
+        word(mid,14,'벽')
+        fill(mid-half,top-10,half*2,10,'color-mix(in srgb,var(--far) 22%,var(--paper))')
+        line(mid-half,top,mid+half,top,far,2)
+        fill(mid-.4*s,py-.8*s,.8*s,.8*s,'color-mix(in srgb,var(--near) 24%,var(--paper))')
+        line(mid-.4*s,py,mid+.4*s,py,near,2)
+        word(mid,py-.8*s-13,'기둥')
+        const values=slopes.map((slope,i)=>{
+          const hit=Math.abs(slope)*pillar<=.4, value=hit?pillar:wall
+          const x=mid+slope*value*s, y=phone-value*s, stroke=hit?near:far
+          line(mid,phone,x,y,stroke,1.5,.78)
+          add('circle',{cx:x,cy:y,r:4,fill:stroke})
+          const kind=hit?'pillar':'wall'
+          dots[i].dataset.kind=kind
+          return '<div data-kind="'+kind+'"><b>'+value+' m</b><span class="text-small">'+(hit?'기둥':'벽')+'</span></div>'
+        })
+        if(dist) {
+          add('rect',{x:mid-17,y:start,width:34,height:9,rx:3,fill:'none',stroke:edge,'stroke-dasharray':'3 2'})
+          word(mid,start+26,'처음 위치')
+        }
+        add('rect',{x:mid-17,y:phone,width:34,height:9,rx:3,fill:fg})
+        add('circle',{cx:mid,cy:phone+3,r:1.8,fill:'var(--paper)'})
+        word(mid+58,phone+6,'아이폰')
+        get('.pp-wall').style.backgroundSize=(400/wall)+'% 100%'
+        get('.pp-pillar').style.width=(64/pillar)+'%'
+        get('.pp-depth').innerHTML=values.join('')
+        buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.dist)===dist)))
+      }
+      function restore(state) {dist=state?.modelContent?.advanceMeters===1?1:0;draw()}
+      buttons.forEach(b=>b.addEventListener('click',()=>{
+        dist=Number(b.dataset.dist)
+        draw()
+        window.exercise?.setWidgetState?.({modelContent:{advanceMeters:dist},privateContent:null})?.catch(()=>{})
+      }))
+      window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+      restore(window.exercise?.widgetState)
+      if (typeof ResizeObserver!=='undefined') new ResizeObserver(draw).observe(svg.parentElement)
+    })()
+  </script>
+</div>
+</body></html>

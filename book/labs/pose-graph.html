@@ -1,0 +1,124 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>포즈 그래프 최적화 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp21-loop">
+  <style>
+    #pp21-loop{display:grid;gap:11px;--g21-run:color-mix(in srgb,var(--viz-series-1) 74%,var(--foreground));--g21-change:color-mix(in srgb,var(--viz-series-2) 74%,var(--foreground));--g21-prev:color-mix(in srgb,var(--foreground) 46%,var(--background));--g21-tick:color-mix(in srgb,var(--foreground) 9%,var(--background))}
+    #pp21-loop .g21-legend,#pp21-loop .g21-head{display:flex;align-items:center;gap:5px 16px;flex-wrap:wrap}
+    #pp21-loop .g21-head{justify-content:space-between}
+    #pp21-loop .g21-legend span{display:inline-flex;align-items:center;gap:6px}
+    #pp21-loop .g21-legend i{display:inline-block;width:19px}
+    #pp21-loop .g21-first{border-top:2px dashed var(--g21-prev)}
+    #pp21-loop .g21-after{border-top:3px solid var(--g21-run)}
+    #pp21-loop .g21-main{border-top:4px solid var(--g21-change)}
+    #pp21-loop .g21-map{width:100%;height:auto;display:block}
+    #pp21-loop .g21-map text{font-family:inherit;text-anchor:middle;dominant-baseline:central;fill:var(--foreground);font-weight:500}
+  </style>
+  <div class="g21-head"><h3>한 바퀴 돌아온 촬영 기록 10개</h3><span class="text-small text-muted">가상 평면도</span></div>
+  <div role="group" aria-label="구역 연결 보정 방식" class="viz-controls">
+    <button type="button" class="btn" aria-pressed="true">보정 전</button>
+    <button type="button" class="btn" aria-pressed="false">J만 이동</button>
+    <button type="button" class="btn" aria-pressed="false">전체 조정</button>
+    <button type="button" class="btn" aria-pressed="false">E–F가 불확실할 때</button>
+  </div>
+  <div class="g21-legend text-small">
+    <span><i class="g21-first"></i>원래 기록</span>
+    <span><i class="g21-after"></i>현재 배치</span>
+    <span id="g21-special"></span>
+  </div>
+  <svg class="g21-map tabular-nums" role="img" aria-label="출발점 A와 마지막 촬영 J의 위치 비교"></svg>
+  <div class="g21-head tabular-nums" aria-live="polite" aria-atomic="true">
+    <span>연결별 가로 보정량</span>
+    <strong id="g21-correction"></strong>
+    <span class="sr-only" id="g21-note"></span>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp21-loop'),one=q=>root.querySelector(q)
+    const svg=one('svg'),buttons=Array.from(root.querySelectorAll('button'))
+    const measured=[[0,175],[-10,0],[180,0],[370,0],[560,0],[550,350],[340,350],[130,350],[-80,350],[-90,175]]
+    const dx=measured[0][0]-measured[9][0]
+    const ink='var(--foreground)',paper='var(--background)',current='var(--g21-run)',accent='var(--g21-change)',prev='var(--g21-prev)'
+    let mode=0
+    function placement(){
+      const weights=Array.from({length:9},(_,i)=>(mode===3&&i===4) ? 0.1 : 1)
+      const denom=weights.reduce((s,w)=>s+1/w,0)
+      const adjustments=weights.map((w,i)=>mode===0?0:mode===1?(i===8?dx:0):dx/(w*denom))
+      let shift=0
+      const poses=measured.map(([x,y],i)=>{
+        if(i>0)shift+=adjustments[i-1]
+        return [x+shift,y]
+      })
+      return {adjustments,poses,gap:Math.abs(poses[9][0]-poses[0][0])}
+    }
+    function add(tag,attrs,t){
+      const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))
+      if(t!==undefined)el.textContent=t
+      svg.append(el)
+    }
+    function draw(){
+      const {poses,adjustments,gap}=placement()
+      const W=Math.round(svg.getBoundingClientRect().width)||360
+      const scale=Math.min(.91,(W-52)/690),H=350*scale+76,mid=H/2
+      const X=x=>W/2+(x-255)*scale,Y=y=>38+y*scale
+      const f=W<400?12:14,big=W<400?20:24
+      const label=(x,y,t,size=f)=>add('text',{x,y,'font-size':size},t)
+      const line=(x1,y1,x2,y2,c,w,dash='none')=>add('line',{x1,y1,x2,y2,stroke:c,'stroke-width':w,'stroke-dasharray':dash,'stroke-linecap':'round'})
+      const dot=(cx,cy,r,fill,stroke='none',sw=0)=>add('circle',{cx,cy,r,fill,stroke,'stroke-width':sw})
+      const focus=mode===1?8:mode===3?4:-1
+      buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(mode===i)))
+      const special=one('#g21-special')
+      special.replaceChildren()
+      if(focus>=0){
+        const bar=document.createElement('i')
+        bar.className='g21-main'
+        special.append(bar,focus===8?'I–J 연결':'E–F 연결')
+      }
+      const desc=['9곳 모두 0 cm','I–J만 '+Math.round(adjustments[8])+' cm','9곳 모두 '+Math.round(adjustments[0])+' cm','E–F '+Math.round(adjustments[4])+' cm, 나머지 각 '+Math.round(adjustments[0])+' cm'][mode]
+      one('#g21-correction').textContent=desc
+      const note='A와 J의 간격 '+Math.round(gap)+' cm'
+      one('#g21-note').textContent=note
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+W+' '+H)
+      svg.setAttribute('aria-label',buttons[mode].textContent+'. '+note+'. 연결별 가로 보정량 '+desc)
+      for(let x=-100;x<=600;x+=100)line(X(x),Y(0),X(x),Y(350),'var(--g21-tick)',.9)
+      for(let y=25;y<=325;y+=100)line(X(-100),Y(y),X(600),Y(y),'var(--g21-tick)',.9)
+      if(mode>0){
+        measured.forEach(([x,y],i)=>{
+          if(i>0)line(X(measured[i-1][0]),Y(measured[i-1][1]),X(x),Y(y),prev,1.8,'4 5')
+          dot(X(x),Y(y),3.4,paper,prev,1.2)
+        })
+      }
+      for(let i=0;i<9;i++){
+        const [x,y]=poses[i],[u,v]=poses[i+1]
+        line(X(x),Y(y),X(u),Y(v),i===focus?accent:current,i===focus?4.8:3.1)
+      }
+      if(gap>0)line(X(-90),mid,X(0),mid,accent,2.4,'2 4')
+      poses.forEach(([x,y],i)=>{
+        const px=X(x),py=Y(y)
+        if(i===0)add('rect',{x:px-8,y:py-8,width:16,height:16,rx:2,fill:ink,stroke:paper,'stroke-width':1.2})
+        else dot(px,py,i===9?5:5.5,i===9?accent:current,paper,1.6)
+        if(i>0&&i<9)label(px,py+(y===0?-21:21),String.fromCharCode(65+i),14)
+      })
+      if(gap>0){label(X(-90),mid-18,'J',14);label(X(0),mid-18,'A',14)}
+      else label(X(0)+23,mid,'A, J',f)
+      label(X(317),mid-13,'A와 J 간격',f)
+      label(X(317),mid+12,Math.round(gap)+' cm',big)
+    }
+    function restore(s){
+      const n=s?.modelContent?.poseCase
+      mode=Number.isInteger(n)&&n>=0&&n<buttons.length?n:0
+      draw()
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      mode=i;draw()
+      window.exercise?.setWidgetState?.({modelContent:{poseCase:mode},privateContent:null})?.catch(()=>{})
+    }))
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    restore(window.exercise?.widgetState)
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(svg)
+  })()
+  </script>
+</div>
+</body></html>

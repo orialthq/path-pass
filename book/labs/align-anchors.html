@@ -1,0 +1,79 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>여러 구역의 지도 정렬 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp20-anchors">
+  <style>
+    #pp20-anchors{display:grid;gap:10px;--a20-floor:color-mix(in srgb,var(--viz-series-1) 75%,var(--foreground));--a20-moving:color-mix(in srgb,var(--viz-series-2) 73%,var(--foreground));--a20-edge:color-mix(in srgb,var(--foreground) 18%,var(--background))}
+    #pp20-anchors .a20-row,#pp20-anchors .a20-key{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap}
+    #pp20-anchors .a20-row{justify-content:space-between}
+    #pp20-anchors .a20-square,#pp20-anchors .a20-round{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--a20-floor)}
+    #pp20-anchors .a20-round{background:var(--a20-moving);border-radius:50%}
+    #pp20-anchors .a20-map{width:100%;height:auto;display:block}
+    #pp20-anchors .a20-map text{font-family:inherit;text-anchor:middle;dominant-baseline:central;font-weight:500;fill:var(--foreground)}
+  </style>
+  <h3>위에서 본 두 승강기 A와 B</h3>
+  <div class="a20-key text-small"><span><i class="a20-square"></i>지하 1층 기준</span><span><i class="a20-round"></i>지상 1층 회전</span></div>
+  <svg class="a20-map" role="img" aria-label="승강기 A의 수평 위치를 맞춘 후 지상 1층을 회전하는 그림"></svg>
+  <div>
+    <div class="a20-row tabular-nums"><label for="a20-angle">시계 방향 회전</label><strong id="a20-val"></strong></div>
+    <input type="range" class="form-range" min="0" max="90" value="0" step="1" id="a20-angle">
+  </div>
+  <div class="a20-row tabular-nums" aria-live="polite" aria-atomic="true">
+    <span>A 위치 차이 0 m</span><strong id="a20-gap"></strong>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp20-anchors'),one=s=>root.querySelector(s)
+    const svg=one('svg'),slider=one('input')
+    const fc='var(--a20-floor)',mc='var(--a20-moving)',edge='var(--a20-edge)',bg='var(--background)',fg='var(--foreground)'
+    function add(tag,attrs,txt){
+      const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v))
+      if(txt!=null)node.textContent=txt
+      svg.append(node)
+    }
+    function render(){
+      const W=Math.round(svg.getBoundingClientRect().width)||360
+      const angle=slider.valueAsNumber,r=(90-angle)*Math.PI/180
+      const l=Math.min(W-115,224),origin=(W-l)/2-6,y0=l+27,H=y0+35
+      const x=origin+l*Math.cos(r),y=y0-l*Math.sin(r),b=origin+l
+      const gap=6*Math.hypot(1-Math.cos(r),Math.sin(r))
+      const label=(x,y,msg,size=13,c=fg)=>add('text',{x,y,'font-size':size,style:'fill:'+c},msg)
+      const line=(d,c,sw,dash='none')=>add('path',{d,stroke:c,'stroke-width':sw,'stroke-dasharray':dash,'stroke-linecap':'round',fill:'none'})
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+W+' '+H)
+      svg.setAttribute('aria-label','A 중심은 고정. '+angle+'도 회전. 두 층의 B 수평 위치 차이 '+gap.toFixed(2)+'미터.')
+      for(let i=0;i<=6;i++){
+        const s=i*l/6
+        line('M'+(origin+s)+' 27V'+y0+'M'+origin+' '+(y0-s)+'H'+b,edge,.75)
+      }
+      line('M'+origin+' 27A'+l+' '+l+' 0 0 1 '+b+' '+y0,'var(--muted-foreground)',1.25,'3 5')
+      line('M'+origin+' '+y0+'H'+b,fc,5)
+      line('M'+origin+' '+y0+'L'+x+' '+y,mc,3,'6 5')
+      if(angle<89)line('M'+x+' '+y+'L'+b+' '+y0,fg,1.4,'3 4')
+      for(const cx of [origin,b])add('rect',{x:cx-8,y:y0-8,width:16,height:16,rx:2,fill:fc})
+      for(const [cx,cy] of [[origin,y0],[x,y]])add('circle',{cx,cy,r:5.5,fill:mc,stroke:bg,'stroke-width':1.25})
+      label(origin,y0+21,'승강기 A')
+      label(b,y0+21,'승강기 B')
+      label((origin+b)/2,y0+21,'6 m',12)
+      if(angle<90)label(x+19*Math.cos(r),y-16*Math.sin(r),'B',14,mc)
+      one('#a20-val').textContent=angle+'°'
+      one('#a20-gap').textContent='B 위치 차이 '+gap.toFixed(2)+' m'
+      slider.setAttribute('aria-valuetext',angle+'도')
+    }
+    function restore(s){
+      const v=s?.modelContent?.angle
+      slider.value=String(Number.isInteger(v)&&v>=0&&v<=90?v:0)
+      render()
+    }
+    slider.addEventListener('input',()=>{
+      render()
+      window.exercise?.setWidgetState?.({modelContent:{angle:slider.valueAsNumber},privateContent:null})?.catch(()=>{})
+    })
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    restore(window.exercise?.widgetState)
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(render).observe(svg)
+  })()
+  </script>
+</div>
+</body></html>

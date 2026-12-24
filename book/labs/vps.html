@@ -1,0 +1,121 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>처음 방문한 사람의 위치 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp29-vps">
+  <style>
+    #pp29-vps{display:grid;min-width:0;gap:12px;--p29-bg:var(--background);--p29-ink:var(--foreground);--p29-faint:color-mix(in srgb,var(--foreground) 5%,var(--background));--p29-wall:color-mix(in srgb,var(--foreground) 9%,var(--background));--p29-mid:color-mix(in srgb,var(--foreground) 22%,var(--background));--p29-edge:color-mix(in srgb,var(--foreground) 43%,var(--background));--p29-sign:color-mix(in srgb,var(--foreground) 68%,var(--background));--p29-image:color-mix(in srgb,var(--viz-series-1) 80%,var(--foreground));--p29-pred:color-mix(in srgb,var(--viz-series-2) 79%,var(--foreground))}
+    #pp29-vps .p29-line{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 15px}
+    #pp29-vps .p29-key{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px}
+    #pp29-vps .p29-key span{display:inline-flex;align-items:center;gap:6px}
+    #pp29-vps .p29-key i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--p29-image)}
+    #pp29-vps .p29-key .p29-ring{width:14px;height:14px;background:transparent;border:2px solid var(--p29-pred)}
+    #pp29-vps .p29-frame{display:block;width:100%;height:auto;min-width:0}
+    #pp29-vps .p29-frame text{font-family:inherit;dominant-baseline:central}
+  </style>
+  <h3>같은 사진을 두 복도 지도와 비교하기</h3>
+  <div>
+    <div class="p29-line"><label for="p29-range">카메라를 오른쪽으로 이동</label><output for="p29-range" class="tabular-nums">0 cm</output></div>
+    <input class="form-range" type="range" id="p29-range" value="0" min="0" max="100" step="5">
+  </div>
+  <div class="p29-key text-small"><span><i></i>사진에서 본 점</span><span><i class="p29-ring"></i>지도에서 예측한 점</span></div>
+  <svg class="p29-frame tabular-nums" role="img" aria-label="두 후보의 표지판과 문틀 모서리 비교"></svg>
+  <div class="p29-line"><strong aria-live="polite" aria-atomic="true" id="p29-result"></strong><span class="text-small text-muted">가상 카메라 320 × 180 px</span></div>
+  <script>
+    (()=>{
+      const root=document.getElementById('pp29-vps')
+      const svg=root.querySelector('svg'),slider=root.querySelector('input'),value=root.querySelector('output'),result=root.querySelector('#p29-result')
+      const col=name=>'var(--p29-'+name+')'
+      function add(parent,tag,props,label){
+        const e=document.createElementNS('http://www.w3.org/2000/svg',tag)
+        for(const [k,v] of Object.entries(props))e.setAttribute(k,String(v))
+        if(label!==undefined)e.textContent=label
+        parent.appendChild(e)
+        return e
+      }
+      function draw(){
+        const cm=Number(slider.value),d=cm/100
+        const w=Math.round(svg.getBoundingClientRect().width)||360,stack=w<500
+        const width=stack?w:(w-16)/2,k=width/320,high=width*180/320
+        const panelH=high+54,totalH=stack?panelH*2+14:panelH
+        svg.setAttribute('viewBox','0 0 '+w+' '+totalH)
+        svg.replaceChildren()
+        value.textContent=cm+' cm'
+        slider.setAttribute('aria-valuetext',cm+' cm')
+        const P=(x,y,z)=>[160+180*(x-d)/z,90-180*(y-1.5)/z]
+        const sign=z=>[[-0.8,1.1],[1,1.1],[1,0.6],[-0.8,0.6]].map(([x,y])=>P(x*z/3,1.5+y*z/3,z))
+        const actual=sign(3),frame=[-3,3].flatMap(x=>[P(x,2.1,5.4),P(x,0,5.4)])
+        const full=[...actual,...frame]
+        const errors=[]
+        for(const [idx,dist] of [3,6].entries()){
+          const predicted=sign(dist)
+          const error=predicted.reduce((s,[x,y],i)=>s+Math.hypot(x-actual[i][0],y-actual[i][1]),0)/4
+          errors.push(error)
+          const part=add(svg,'g',{transform:'translate('+(stack?0:idx*(width+16))+' '+(stack?idx*(panelH+14):0)+')'})
+          const label=(x,y,txt,size,anchor='start',weight=400)=>add(part,'text',{x,y,fill:col('ink'),'font-size':size,'text-anchor':anchor,'font-weight':weight},txt)
+          label(0,10,'복도 '+(idx?'B':'A'),14,'start',600)
+          label(width-1,10,'표지판까지 '+dist+' m',12,'end')
+          const g=add(part,'svg',{x:0,y:26,width,height:high,viewBox:'0 0 320 180',overflow:'hidden'})
+          const polygon=(pts,fill,stroke='mid',thick=.8)=>add(g,'polygon',{points:pts.map(p=>p.join(',')).join(' '),fill:col(fill),stroke:col(stroke),'stroke-width':thick,'stroke-linejoin':'round'})
+          const line=(a,b,c='mid',t=.8)=>add(g,'line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:col(c),'stroke-width':t})
+          const side=(x,y0,y1,z0,z1,c,edge='mid')=>polygon([P(x,y0,z0),P(x,y1,z0),P(x,y1,z1),P(x,y0,z1)],c,edge)
+          const flat=(y,x0,x1,z0,z1,c,edge='mid')=>polygon([P(x0,y,z0),P(x1,y,z0),P(x1,y,z1),P(x0,y,z1)],c,edge)
+          add(g,'rect',{width:320,height:180,fill:col('faint')})
+          flat(0,-3,3,1.9,17,'wall')
+          for(let i=-2;i<=2;i++)line(P(i,0,1.9),P(i,0,17),'mid',.5)
+          for(let z=3;z<17;z+=1.2)line(P(-3,0,z),P(3,0,z),'mid',.6)
+          for(const s of [-1,1]){
+            const x=s*3
+            side(x,0,4.3,1.9,17,'wall')
+            for(const z of [12.2,8.8,5.4,2]){
+              side(x,.05,2.1,z,z+2.85,'faint','edge')
+              side(x,2.1,2.5,z,z+2.85,'mid','edge')
+              for(let n=1;n<=2;n++)line(P(x,.05,z+n*.95),P(x,2.1,z+n*.95),'mid')
+              line(P(x,.35,z),P(x,.35,z+2.85))
+              line(P(x,1.8,z),P(x,1.8,z+2.85))
+            }
+            side(x,2.8,3.02,2,17,'bg')
+            for(let z=6.3;z<=16;z+=3.1)flat(4.3,s*.95,s*1.22,z,z+1.55,'bg')
+          }
+          polygon([P(-3,0,17),P(-3,4.3,17),P(3,4.3,17),P(3,0,17)],'wall')
+          polygon([P(-1,0,17),P(-1,2.3,17),P(1,2.3,17),P(1,0,17)],'faint')
+          line(P(0,0,17),P(0,2.3,17))
+          for(const x of [-.57,.77])line(P(x,2.6,3),P(x,4.3,3),'edge',1.5)
+          polygon(actual,'sign','sign')
+          const signArt=add(g,'g',{transform:'translate('+(actual[0][0]+54)+' '+(actual[0][1]+15)+')',fill:'none',stroke:col('bg'),'stroke-width':1.8,'stroke-linejoin':'round','stroke-linecap':'round'})
+          add(signArt,'path',{d:'M-25 -7 Q-19 -8 -15 -4 Q-11 -8 -5 -7 V6 Q-11 5 -15 8 Q-19 5 -25 6 Z M-15 -4 V8 M7 0 H26 M19 -7 L26 0 L19 7'})
+          const guesses=[...predicted,...frame]
+          for(const [i,p] of full.entries()){
+            const q=guesses[i]
+            if(Math.abs(p[0]-q[0])>8)line(p,q,'pred',1.6)
+          }
+          for(const [x,y] of full)add(g,'circle',{cx:x,cy:y,r:3.7,fill:col('image'),stroke:col('bg'),'stroke-width':1})
+          for(const [x,y] of guesses)add(g,'circle',{cx:x,cy:y,r:7.2,fill:'none',stroke:col('pred'),'stroke-width':2.15})
+          label(0,high+42,'표지판 모서리 오차',12)
+          label(width-1,high+42,Number(error.toFixed(1))+' px',14,'end',600)
+        }
+        result.textContent=cm===0?'두 후보 모두 일치':'복도 A만 모든 점이 일치'
+        svg.setAttribute('aria-label','카메라를 오른쪽으로 '+cm+' cm 이동. 문틀은 두 후보 모두 일치. 표지판 모서리의 평균 오차는 복도 A '+errors[0].toFixed(1)+' 픽셀, 복도 B '+errors[1].toFixed(1)+' 픽셀.')
+      }
+      function restore(state){
+        const cm=state?.modelContent?.rightCentimeters
+        slider.value=String(Number.isInteger(cm)&&cm>=0&&cm<=100&&cm%5===0?cm:0)
+        draw()
+      }
+      slider.addEventListener('input',draw)
+      slider.addEventListener('change',()=>{
+        draw()
+        window.exercise?.setWidgetState?.({modelContent:{rightCentimeters:Number(slider.value)},privateContent:null})?.catch(()=>{})
+      })
+      restore(window.exercise?.widgetState)
+      window.addEventListener('pp:restore',e=>{
+        const g=e.detail?.globals
+        if(g&&'widgetState' in g)restore(g.widgetState)
+      })
+      if(typeof ResizeObserver!=='undefined'){
+        let last=0
+        new ResizeObserver(entries=>{
+          const width=Math.round(entries[0].contentRect.width)
+          if(width!==last){last=width;draw()}
+        }).observe(svg)
+      }
+    })()
+  </script>
+</div>
+</body></html>

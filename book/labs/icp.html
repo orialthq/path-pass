@@ -1,0 +1,108 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>여러 구역의 지도 정렬 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp20-icp">
+  <style>
+    #pp20-icp{display:grid;gap:10px;--i20-ref:color-mix(in srgb,var(--viz-series-1) 78%,var(--foreground));--i20-scan:color-mix(in srgb,var(--viz-series-2) 75%,var(--foreground));--i20-pair:color-mix(in srgb,var(--foreground) 54%,var(--background));--i20-line:color-mix(in srgb,var(--foreground) 10%,var(--background))}
+    #pp20-icp .i20-key,#pp20-icp .i20-row{display:flex;align-items:center;gap:5px 16px;flex-wrap:wrap}
+    #pp20-icp .i20-row{justify-content:space-between}
+    #pp20-icp .i20-key span{display:inline-flex;align-items:center;gap:6px}
+    #pp20-icp .i20-key i{display:inline-block}
+    #pp20-icp .i20-a{width:10px;height:10px;border-radius:50%;background:var(--i20-ref)}
+    #pp20-icp .i20-b{width:10px;height:10px;border-radius:50%;border:2px solid var(--i20-scan)}
+    #pp20-icp .i20-link{width:17px;border-top:1.5px dashed var(--i20-pair)}
+    #pp20-icp .i20-plot{display:block;width:100%;height:auto}
+  </style>
+  <div class="i20-row"><h3>같은 층의 두 점 구름</h3><span class="text-small text-muted">가상 측정값</span></div>
+  <div class="viz-controls" role="group" aria-label="정렬을 시작할 때 남은 각도 차이">
+    <button type="button" class="btn" aria-pressed="true">초기 각도 차이 8°</button>
+    <button type="button" class="btn" aria-pressed="false">초기 각도 차이 14°</button>
+  </div>
+  <div class="i20-key text-small">
+    <span><i class="i20-a"></i>기준 스캔</span><span><i class="i20-b"></i>두 번째 스캔</span><span><i class="i20-link"></i>가장 가까운 점 쌍</span>
+  </div>
+  <svg class="i20-plot" role="img" aria-label="두 번째 스캔의 점과 가장 가까운 기준 스캔 점을 연결한 평면도"></svg>
+  <div>
+    <div class="i20-row tabular-nums">
+      <label for="i20-iteration">ICP 반복 <strong id="i20-n"></strong></label>
+      <span aria-live="polite">점 쌍의 거리 RMSE <strong id="i20-rmse"></strong></span>
+    </div>
+    <input type="range" class="form-range" min="0" max="10" value="0" step="1" id="i20-iteration">
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp20-icp'),one=q=>root.querySelector(q)
+    const svg=one('svg'),range=one('input'),buttons=Array.from(root.querySelectorAll('button'))
+    const P=[]
+    for(let i=0;i<=16;i++)P.push([i*.5,0])
+    for(let i=1;i<=7;i++)P.push([0,i*.5])
+    for(let i=1;i<=5;i++)P.push([i*.5,3.5])
+    for(let i=1;i<=4;i++)P.push([8,i*.5])
+    for(let i=1;i<=4;i++)P.push([8-i*.5,2])
+    for(let i=1;i<=3;i++)P.push([6,2+i*.5])
+    const rot=([x,y],a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]
+    const sub=([x,y],[u,v])=>[x-u,y-v],plus=([x,y],[u,v])=>[x+u,y+v]
+    const mean=pts=>pts.reduce(([x,y],[u,v])=>[x+u/pts.length,y+v/pts.length],[0,0])
+    const dist=(p,q)=>Math.hypot(...sub(p,q))
+    function step(Q){
+      const targets=Q.map(q=>P.reduce((a,b)=>dist(q,b)<dist(q,a)?b:a))
+      const qc=mean(Q),pc=mean(targets)
+      let cross=0,dot=0
+      Q.forEach((q,i)=>{
+        const [a,b]=sub(q,qc),[c,d]=sub(targets[i],pc)
+        cross+=a*d-b*c
+        dot+=a*c+b*d
+      })
+      const a=Math.atan2(cross,dot)
+      const next=Q.map(q=>plus(pc,rot(sub(q,qc),a)))
+      return {Q,next,targets,rms:Math.sqrt(Q.reduce((s,q,i)=>s+dist(q,targets[i])**2,0)/Q.length)}
+    }
+    const trials=[8,14].map(angle=>{
+      let Q=P.map(([x,y],i)=>plus(rot([x-4,y-1.75],angle*Math.PI/180),[4.6+.023*Math.sin(i*13),2.25+.018*Math.cos(i*20)]))
+      return Array.from({length:11},()=>{const r=step(Q); Q=r.next;return r})
+    })
+    let trial=0
+    function add(tag,attrs){
+      const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v))
+      svg.append(node)
+    }
+    function draw(){
+      const n=range.valueAsNumber,{Q,targets,rms}=trials[trial][n]
+      const W=Math.round(svg.getBoundingClientRect().width)||360
+      const unit=Math.min((W-26)/9.45,64),H=unit*5.82+20
+      const X=x=>W/2+(x-4.36)*unit,Y=y=>10+(y+.75)*unit
+      const size=Math.min(4.3,unit*.104)
+      const error=(100*rms).toFixed(1)
+      one('#i20-n').textContent=n+'회'
+      one('#i20-rmse').textContent=error+' cm'
+      range.setAttribute('aria-valuetext',n+'회, 점 쌍의 거리 RMSE '+error+' 센티미터')
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===trial)))
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+W+' '+H)
+      svg.setAttribute('aria-label',buttons[trial].textContent+', '+n+'회 반복, 최근접 점 쌍의 거리 RMSE '+error+'센티미터')
+      for(let x=0;x<=9;x++)add('line',{x1:X(x),x2:X(x),y1:3,y2:H-3,stroke:'var(--i20-line)'})
+      for(let y=0;y<=5;y++)add('line',{x1:X(-.3),x2:X(9.05),y1:Y(y),y2:Y(y),stroke:'var(--i20-line)'})
+      Q.forEach(([x,y],i)=>add('line',{x1:X(x),y1:Y(y),x2:X(targets[i][0]),y2:Y(targets[i][1]),stroke:'var(--i20-pair)','stroke-width':1.2,'stroke-dasharray':'3 3'}))
+      for(const [x,y] of P)add('circle',{cx:X(x),cy:Y(y),r:size,fill:'var(--i20-ref)'})
+      for(const [x,y] of Q)add('circle',{cx:X(x),cy:Y(y),r:size*1.57,fill:'none',stroke:'var(--i20-scan)','stroke-width':1.9})
+    }
+    function restore(s){
+      const m=s?.modelContent
+      trial=m?.startAngle===14?1:0
+      range.value=String(Number.isInteger(m?.iteration)&&m.iteration>=0&&m.iteration<=10?m.iteration:0)
+      draw()
+    }
+    function change(){
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{iteration:range.valueAsNumber,startAngle:trial?14:8},privateContent:null})?.catch(()=>{})
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{trial=i;change()}))
+    range.addEventListener('input',change)
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    restore(window.exercise?.widgetState)
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(svg)
+  })()
+  </script>
+</div>
+</body></html>

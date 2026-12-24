@@ -1,0 +1,122 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>걸음으로 이동 추정 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp12-wave">
+  <style>
+    #pp12-wave{display:grid;gap:10px;--wave:color-mix(in srgb,var(--viz-series-1) 74%,var(--foreground));--mark:color-mix(in srgb,var(--viz-series-2) 76%,var(--foreground));--rule:color-mix(in srgb,var(--foreground) 18%,transparent)}
+    #pp12-wave .pws-row{display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
+    #pp12-wave .pws-plot{width:100%;height:auto;display:block}
+    #pp12-wave .pws-plot text{font-family:inherit;font-size:12px;dominant-baseline:central;fill:var(--foreground)}
+    #pp12-wave .pws-key{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+    #pp12-wave .pws-key span{display:inline-flex;gap:5px;align-items:center}
+    #pp12-wave .pws-key i{display:inline-block}
+    #pp12-wave .pws-yes{border-radius:50%;width:8px;height:8px;background:var(--wave)}
+    #pp12-wave .pws-no{width:10px;height:10px;position:relative}
+    #pp12-wave .pws-no:before,#pp12-wave .pws-no:after{content:"";position:absolute;top:4px;left:0;height:2px;width:11px;background:var(--mark);transform:rotate(45deg)}
+    #pp12-wave .pws-no:after{transform:rotate(-45deg)}
+    #pp12-wave .pws-limit{width:16px;border-top:1.5px dashed var(--mark)}
+  </style>
+  <div class="pws-row"><h3>걸을 때 나타나는 위아래 가속도</h3><span class="text-small text-muted">가상 신호 4초</span></div>
+  <div class="viz-controls" role="group" aria-label="가상 움직임 선택">
+    <button type="button" class="btn" aria-pressed="true">여섯 걸음</button>
+    <button type="button" class="btn" aria-pressed="false">한 번 흔들기</button>
+    <button type="button" class="btn" aria-pressed="false">세 번째 걸음이 약할 때</button>
+  </div>
+  <svg class="pws-plot" role="img" aria-label="가상 가속도에서 걸음으로 센 봉우리"></svg>
+  <div class="pws-row">
+    <div class="pws-key text-small">
+      <span><i class="pws-yes"></i>걸음 인정</span>
+      <span><i class="pws-no"></i>제외</span>
+      <span><i class="pws-limit"></i>감지 시작 기준</span>
+    </div>
+    <b id="pws-count" aria-live="polite" class="tabular-nums"></b>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp12-wave'),svg=root.querySelector('svg')
+    const buttons=Array.from(root.querySelectorAll('button'))
+    function simulate(mode){
+      const times=mode===0?[.48,1.03,1.56,2.08,2.61,3.16]:mode===1?[.95]:[.48,1.03,1.56,2.08,2.61,3.16]
+      const data=[],accepted=[],rejected=[]
+      let low=0,baseline=0,lastAccepted=null,pending=null,peak=null,since=null,prev=-Infinity
+      for(let frame=1;frame<=200;frame++){
+        const t=frame/50
+        let a=.006*Math.sin(62*t)+.008*Math.sin(37*t)+.004*Math.cos(146*t)
+        for(let i=0;i<times.length;i++){
+          const d=t-times[i],amp=mode===2&&i===2 ? .032:.146+.014*Math.sin(3+i)
+          a+=amp*(Math.exp(-((d/.072)**2))-.68*Math.exp(-(((d-.146)/.086)**2)))
+        }
+        low+=(a-low)*(1-Math.exp(-.02/.042))
+        baseline+=(low-baseline)*(1-Math.exp(-.02/.4))
+        const q={t,y:low-baseline}
+        data.push(q)
+        if(pending&&t-pending.t>1.5){rejected.push(pending);pending=null}
+        if(q.y>=.035){
+          if(since===null)since=t
+          if(!peak||q.y>peak.y)peak=q
+        }
+        if(!peak||(q.y>=.008&&t-since<=.5))continue
+        const p=peak,span=t-since
+        peak=null;since=null
+        if(span<.055||span>.5||p.t-prev<.30){rejected.push(p);continue}
+        prev=p.t
+        if(lastAccepted!=null&&p.t-lastAccepted<=1.10){lastAccepted=p.t;accepted.push(p)}
+        else if(pending&&p.t-pending.t<=1.10){accepted.push(pending,p);lastAccepted=p.t;pending=null}
+        else {if(pending)rejected.push(pending);pending=p}
+      }
+      if(mode===2)rejected.push(data.filter(p=>Math.abs(p.t-times[2])<.12).sort((a,b)=>b.y-a.y)[0])
+      return {data,accepted,rejected}
+    }
+    const signals=[0,1,2].map(simulate)
+    let mode=0
+    function add(tag,attrs,text){
+      const obj=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [key,v] of Object.entries(attrs))obj.setAttribute(key,String(v))
+      if(text!=null)obj.textContent=text
+      svg.append(obj)
+    }
+    function render(){
+      const width=Math.round(svg.getBoundingClientRect().width)||360,height=width>490?202:184
+      const left=56,right=width-16,X=t=>left+(right-left)*t/4,Y=a=>8+(.14-a)/.26*(height-36)
+      const {data,accepted,rejected}=signals[mode]
+      const wave='var(--wave)',mark='var(--mark)',fg='var(--foreground)',bg='var(--background)'
+      const line=(x1,y1,x2,y2,stroke,w=1,dash='none')=>add('line',{x1,y1,x2,y2,stroke,'stroke-width':w,'stroke-dasharray':dash})
+      const label=(x,y,t,a='middle')=>add('text',{x,y,'text-anchor':a},t)
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+width+' '+height)
+      for(let i=0;i<=4;i++){
+        line(X(i),Y(.12),X(i),Y(-.11),'var(--rule)')
+        label(X(i),height-11,i+'초')
+      }
+      for(const a of [.1,0,-.1]){
+        line(left,Y(a),right,Y(a),'var(--rule)',a===0?1.5:1)
+        label(left-6,Y(a),(a>0?'+':'')+(a===0?'0':a.toFixed(1))+' g','end')
+      }
+      line(left,Y(.035),right,Y(.035),mark,1.3,'5 4')
+      add('polyline',{points:data.map(p=>X(p.t)+','+Y(p.y)).join(' '),fill:'none',stroke:wave,'stroke-width':2,'stroke-linejoin':'round'})
+      accepted.forEach((p,i)=>{
+        add('circle',{cx:X(p.t),cy:Y(p.y),r:4.7,fill:wave,stroke:bg,'stroke-width':1.4})
+        label(X(p.t),Y(p.y)-14,i+1)
+      })
+      for(const p of rejected){
+        const x=X(p.t),y=Y(p.y)
+        add('circle',{cx:x,cy:y,r:6,fill:bg})
+        line(x-4,y-4,x+4,y+4,mark,2.4);line(x-4,y+4,x+4,y-4,mark,2.4)
+      }
+      const msg='감지한 걸음 '+accepted.length+'회'
+      root.querySelector('#pws-count').textContent=msg
+      svg.setAttribute('aria-label',buttons[mode].textContent+'. '+msg+'. '+['규칙적인 봉우리를 모두 셌어요.','두 번째 봉우리가 없어 걸음으로 세지 않았어요.','세 번째 봉우리는 기준에 못 미쳤어요.'][mode])
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
+    }
+    function restore(state){
+      const v=(state?.modelContent??state)?.signalCase
+      mode=[0,1,2].includes(v)?v:0;render()
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      mode=i;render()
+      window.exercise?.setWidgetState?.({modelContent:{signalCase:mode},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(render).observe(root)
+  })()
+  </script>
+</div>
+</body></html>

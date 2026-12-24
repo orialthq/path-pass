@@ -1,0 +1,99 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>평균과 P95 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pathpass25-ranks">
+  <style>
+    #pathpass25-ranks{display:grid;gap:12px;container-type:inline-size;--p25-ink:var(--foreground);--p25-near:color-mix(in srgb,var(--viz-series-1) 14%,var(--background));--p25-far:color-mix(in srgb,var(--viz-series-2) 33%,var(--background));--p25-notch:color-mix(in srgb,var(--viz-series-2) 70%,var(--foreground));--p25-soft:color-mix(in srgb,var(--foreground) 16%,var(--background))}
+    #pathpass25-ranks .p25-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 14px}
+    #pathpass25-ranks .p25-grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}
+    #pathpass25-ranks .p25-cell{height:27px;display:grid;place-items:center;position:relative;line-height:1;font-size:12px;border-radius:5px;color:var(--p25-ink)}
+    #pathpass25-ranks .p25-short{background:var(--p25-near)}
+    #pathpass25-ranks .p25-long{background:var(--p25-far);position:relative}
+    #pathpass25-ranks .p25-long:after{content:"";position:absolute;top:0;right:0;width:7px;height:7px;border-top-right-radius:3px;background:var(--p25-notch);clip-path:polygon(0 0,100% 0,100% 100%)}
+    #pathpass25-ranks .p25-mark{font-weight:700;box-shadow:inset 0 0 0 1.7px var(--p25-ink)}
+    #pathpass25-ranks .p25-legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 15px}
+    #pathpass25-ranks .p25-legend span{display:inline-flex;align-items:center;gap:6px}
+    #pathpass25-ranks .p25-legend i{display:inline-block;width:15px;height:15px;border-radius:3px}
+    #pathpass25-ranks .p25-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;gap:4px}
+    #pathpass25-ranks .p25-metrics>div{display:grid;gap:3px}
+    #pathpass25-ranks .p25-metrics>div+div{border-inline-start:1px solid var(--p25-soft)}
+    #pathpass25-ranks .p25-metrics strong{font-size:17px;font-weight:600}
+    @container (max-width:595px){
+      #pathpass25-ranks .p25-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+      #pathpass25-ranks .p25-cell{height:23px}
+    }
+    @container (max-width:360px){
+      #pathpass25-ranks .p25-metrics strong{font-size:15px}
+      #pathpass25-ranks .p25-cell{font-size:11px}
+    }
+  </style>
+  <h3>위치 오차 100개를 작은 순서로 정렬</h3>
+  <div class="viz-controls" role="group" aria-label="5미터 오차가 발생한 횟수">
+    <span>5 m 오차</span>
+    <button class="btn" type="button" data-count="1" aria-pressed="false">1회</button>
+    <button class="btn" type="button" data-count="5" aria-pressed="true">5회</button>
+    <button class="btn" type="button" data-count="6" aria-pressed="false">6회</button>
+    <button class="btn" type="button" data-count="11" aria-pressed="false">11회</button>
+  </div>
+  <div class="p25-line tabular-nums">
+    <span>평균 <strong id="p25-mean"></strong></span>
+    <span>1 m 이내 <strong id="p25-pass"></strong></span>
+  </div>
+  <div class="p25-grid tabular-nums" role="img" aria-label="오차 순위 1번부터 100번까지"></div>
+  <div class="p25-legend text-small">
+    <span><i class="p25-short"></i>30 cm</span>
+    <span><i class="p25-long"></i>5 m</span>
+    <span><i class="p25-mark"></i>백분위 순위</span>
+  </div>
+  <div class="p25-metrics tabular-nums" aria-live="polite" aria-atomic="true">
+    <div><span class="text-small">P50</span><strong id="p25-v50"></strong></div>
+    <div><span class="text-small">P90</span><strong id="p25-v90"></strong></div>
+    <div><span class="text-small">P95</span><strong id="p25-v95"></strong></div>
+    <div><span class="text-small">P99</span><strong id="p25-v99"></strong></div>
+    <span class="sr-only" id="p25-note"></span>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pathpass25-ranks')
+    const get=s=>root.querySelector(s),grid=get('.p25-grid')
+    const buttons=Array.from(root.querySelectorAll('button')),ranks=[50,90,95,99]
+    const cells=Array.from({length:100},(_,i)=>{
+      const n=document.createElement('span')
+      n.textContent=String(i+1)
+      n.setAttribute('aria-hidden','true')
+      grid.appendChild(n)
+      return n
+    })
+    function render(n){
+      const data=Array.from({length:100},(_,i)=>i<n?500:30).sort((a,b)=>a-b)
+      const mean=data.reduce((sum,x)=>sum+x,0)/data.length
+      const within=data.filter(x=>x<=100).length
+      get('#p25-mean').textContent=mean.toFixed(1)+' cm'
+      get('#p25-pass').textContent=within+' / 100회'
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.count)===n)))
+      cells.forEach((cell,i)=>{
+        cell.className='p25-cell '+(data[i]===30?'p25-short':'p25-long')+(ranks.includes(i+1)?' p25-mark':'')
+      })
+      for(const rank of ranks){
+        const value=data[Math.ceil(rank*data.length/100)-1]
+        get('#p25-v'+rank).textContent=value===500?'5 m':value+' cm'
+      }
+      const overview='1번째부터 '+within+'번째까지는 30 cm, '+(within+1)+'번째부터 100번째까지는 5 m.'
+      grid.setAttribute('aria-label',overview)
+      get('#p25-note').textContent=overview+' 평균 '+mean.toFixed(1)+' cm. 1 m 이내 '+within+'회.'
+    }
+    function restore(s){
+      const n=s?.modelContent?.fiveMeterCount
+      render([1,5,6,11].includes(n)?n:5)
+    }
+    buttons.forEach(b=>b.addEventListener('click',()=>{
+      const n=Number(b.dataset.count)
+      render(n)
+      window.exercise?.setWidgetState?.({modelContent:{fiveMeterCount:n},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+  })()
+  </script>
+</div>
+</body></html>

@@ -1,0 +1,166 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>카메라로 움직임 추적 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp-vio-motion">
+  <style>
+    #pp-vio-motion{container-type:inline-size;--pva:var(--viz-series-1);--pvb:var(--viz-series-2);--pvedge:color-mix(in srgb,var(--foreground) 32%,var(--background))}
+    #pp-vio-motion .pv-group{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,1fr);gap:var(--font-size-base);margin-top:var(--font-size-base);align-items:start}
+    #pp-vio-motion .pv-drawing{display:block;width:100%;height:auto;margin-top:calc(var(--font-size-base)*.5);overflow:hidden}
+    #pp-vio-motion .pv-drawing text{font-family:inherit;fill:var(--foreground);font-weight:500}
+    #pp-vio-motion .pv-values{display:flex;gap:calc(var(--font-size-base)*.75);justify-content:space-between;flex-wrap:wrap;margin-top:calc(var(--font-size-base)*.7)}
+    #pp-vio-motion .pv-mark{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:1px;background:var(--pva);border-radius:50%}
+    #pp-vio-motion .pv-mark.pv-b{border-radius:1px;background:var(--pvb)}
+    #pp-vio-motion .pv-values b{font-weight:500}
+    #pp-vio-motion .pv-title{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;justify-content:space-between}
+    @container (max-width:560px){#pp-vio-motion .pv-group{grid-template-columns:minmax(0,1fr);gap:calc(var(--font-size-base)*.75)}#pp-vio-motion .pv-values{margin-top:calc(var(--font-size-base)*.5)}}
+  </style>
+  <div class="viz-controls" role="group" aria-label="처음 위치에서 아이폰의 움직임 선택">
+    <button type="button" data-mode="0" class="btn" aria-pressed="true">처음</button>
+    <button type="button" data-mode="1" class="btn" aria-pressed="false">오른쪽 1 m 이동</button>
+    <button type="button" data-mode="2" class="btn" aria-pressed="false">제자리 우회전</button>
+  </div>
+  <div class="pv-group">
+    <div>
+      <div class="pv-title"><h3>아이폰으로 본 복도</h3><span class="text-small text-muted">가상 예시</span></div>
+      <svg class="pv-drawing" id="pv-vision" role="img" aria-label="표지판과 안내대의 두 모서리가 화면에서 움직이는 모습"></svg>
+    </div>
+    <div>
+      <div class="pv-title"><h3>위에서 본 위치</h3></div>
+      <svg class="pv-drawing" id="pv-plan" role="img" aria-label="표지판과 안내대는 고정되고 아이폰 위치 또는 방향이 바뀌는 모습"></svg>
+    </div>
+  </div>
+  <div class="pv-values tabular-nums" aria-live="polite" aria-atomic="true">
+    <span><i class="pv-mark" aria-hidden="true"></i>A 표지판 &nbsp;<b id="pv-af">0 px</b></span>
+    <span><i class="pv-mark pv-b" aria-hidden="true"></i>B 안내대 &nbsp;<b id="pv-bn">0 px</b></span>
+  </div>
+  <script>
+    (()=>{
+      const root=document.getElementById('pp-vio-motion')
+      const find=s=>root.querySelector(s)
+      const eye=find('#pv-vision'),plan=find('#pv-plan'),buttons=Array.from(root.querySelectorAll('button'))
+      const fg='var(--foreground)',back='var(--background)',A='var(--pva)',B='var(--pvb)',edge='var(--pvedge)'
+      const shade=(percent,color=fg)=>'color-mix(in srgb,'+color+' '+percent+'%,var(--background))'
+      const nodes=(p,t,attrs,txt)=>{
+        const n=document.createElementNS('http://www.w3.org/2000/svg',t)
+        Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)))
+        if(txt)n.textContent=txt
+        p.append(n)
+        return n
+      }
+      const polygon=(p,pts,fill,stroke='none')=>nodes(p,'polygon',{points:pts.map(v=>v.join(',')).join(' '),fill,stroke,'stroke-width':.9})
+      const line=(p,a,b,stroke,width=1,dashes='none')=>nodes(p,'line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke,'stroke-width':width,'stroke-dasharray':dashes})
+      const text=(p,x,y,t,anchor='middle')=>nodes(p,'text',{x,y,'text-anchor':anchor,'dominant-baseline':'middle'},t)
+      const marker=(p,[x,y],i)=>{
+        const attrs={fill:i?B:A,stroke:back,'stroke-width':1.6}
+        if(i)nodes(p,'rect',{x:x-5.5,y:y-5.5,width:11,height:11,rx:1,...attrs})
+        else nodes(p,'circle',{cx:x,cy:y,r:5.8,...attrs})
+      }
+      let mode=0
+      const stateNames=['처음 위치','회전 없이 오른쪽으로 1 m 이동','제자리에서 오른쪽으로 약 11.3도 회전']
+      const depths=[5,2.5]
+      const anchors=[[0,.84,5],[0,-.40,2.5]]
+      const fixedF=250, cx=150, W=300
+      function draw(){
+        const width=eye.getBoundingClientRect().width||440
+        const height=Math.round(width*.60)
+        const k=width/W,dx=mode===1?1:0,theta=mode===2?Math.atan(.2):0
+        const c=Math.cos(theta),s=Math.sin(theta)
+        const proj=(x,y,z)=>{
+          const lateral=(x-dx)*c-z*s,d=(x-dx)*s+z*c
+          return [k*(cx+fixedF*lateral/d),height/2-k*fixedF*y/d]
+        }
+        const face=(vs,col,border='none')=>polygon(eye,vs.map(v=>proj(...v)),col,border)
+        const rect=(a,b,h1,h2,z,col,border='none')=>face([[a,h1,z],[b,h1,z],[b,h2,z],[a,h2,z]],col,border)
+        const rule=(a,b,col=shade(18),size=1)=>line(eye,proj(...a),proj(...b),col,size)
+        eye.replaceChildren()
+        eye.setAttribute('viewBox',[0,0,width,height].join(' '))
+        eye.setAttribute('aria-label',stateNames[mode]+' 상태의 가상 복도. 벽의 표지판 A와 앞쪽의 안내대 B를 추적해요.')
+        nodes(eye,'rect',{x:0,y:0,width,height,fill:shade(4)})
+        rect(-4,4,1.36,-1.42,5,shade(6))
+        for(let x=-3.75;x<=3.76;x+=.75)rule([x,1.36,5],[x,-1.42,5],shade(15))
+        for(const y of [-.92,.10,1.12])rule([-4,y,5],[4,y,5],shade(15))
+        face([[-4,-1.42,5],[4,-1.42,5],[4,-1.42,2],[-4,-1.42,2]],shade(14))
+        for(let x=-3.75;x<=3.76;x+=.75)rule([x,-1.42,5],[x,-1.42,2])
+        for(let z=5;z>2;z-=.6)rule([-4,-1.42,z],[4,-1.42,z])
+        rect(-4,4,-1.28,-1.42,4.99,shade(28))
+        for(const x of [-2.68,1.64]){
+          rect(x,x+1.29,.60,-1.42,4.97,shade(24),shade(44))
+          rect(x+.055,x+1.235,.53,-1.42,4.96,shade(12))
+          rect(x+.12,x+.56,.39,-.6,4.95,shade(22),edge)
+          rect(x+.73,x+1.17,.39,-.6,4.95,shade(22),edge)
+          rule([x+.645,.53,4.94],[x+.645,-1.42,4.94],edge)
+          for(let q of [.55,.735])rule([x+q,-.46,4.93],[x+q,-.86,4.93],shade(52),2.3)
+        }
+        rect(0,1.48,.84,.32,5,shade(72,A),shade(78,A))
+        rect(.12,1.27,.73,.655,4.998,shade(2))
+        rect(.12,.75,.54,.485,4.998,shade(7))
+        rect(.84,1.03,.54,.485,4.998,shade(7))
+        for(let x of [.13,1.36])rule([x,1.36,5],[x,.84,5],shade(48),1.4)
+        face([[0,-.4,2.5],[.93,-.4,2.5],[.93,-.4,3.08],[0,-.4,3.08]],shade(13,B),edge)
+        face([[.93,-.4,2.5],[.93,-.4,3.08],[.93,-1.42,3.08],[.93,-1.42,2.5]],shade(46,B),edge)
+        rect(0,.93,-.4,-1.42,2.5,shade(23,B),shade(40,B))
+        rect(0,.93,-.4,-.47,2.5,shade(70,B))
+        for(let a=.08;a<.92;a+=.095)rule([a,-.5,2.5],[a,-1.42,2.5],shade(39,B))
+        const p=anchors.map(v=>proj(...v))
+        line(eye,[width/2,3],[width/2,height-3],shade(60),1.15,'5 5')
+        const shift=p.map(v=>Math.round((v[0]-width/2)/k))
+        p.forEach(([x,y],i)=>{
+          const initialY=height/2-k*fixedF*anchors[i][1]/depths[i]
+          if(mode){
+            line(eye,[width/2,y],[x,y],back,4)
+            line(eye,[width/2,y],[x,y],i?B:A,2.5)
+            nodes(eye,'circle',{cx:width/2,cy:initialY,r:4,stroke:i?B:A,fill:back,'stroke-width':1.7})
+          }
+          marker(eye,[x,y],i)
+          const tx=x-13,ty=y-14
+          nodes(eye,'circle',{cx:tx,cy:ty,r:10,fill:back})
+          text(eye,tx,ty+.5,i?'B':'A')
+        })
+        const desc=n=>n===0?'0 px':'왼쪽 '+Math.abs(n)+' px'
+        find('#pv-af').textContent=desc(shift[0])
+        find('#pv-bn').textContent=desc(shift[1])
+        const pw=plan.getBoundingClientRect().width||210
+        const narrow=root.getBoundingClientRect().width<=560
+        const step=narrow?Math.min((pw-95)/5,58):(height-72)/5
+        const ph=narrow?2.48*step+54:height
+        const at=(x,z)=>narrow?[(pw-5*step)/2+z*step,1.23*step+7+x*step]:[pw*.45+x*step,ph-38-z*step]
+        plan.replaceChildren()
+        plan.setAttribute('viewBox',[0,0,pw,ph].join(' '))
+        plan.setAttribute('aria-label',stateNames[mode]+'. 표지판은 처음 정면 5 m, 안내대는 2.5 m 앞에 고정되어 있습니다.')
+        const center=at(dx,0),start=at(0,0)
+        const edgeZ=4.9
+        if(mode===1){
+          line(plan,center,at(0,5),shade(57,A),1.5,'4 4')
+          line(plan,center,at(0,2.5),shade(65,B),1.5,'4 4')
+        }
+        line(plan,start,at(0,5),shade(40),1.2,'4 4')
+        line(plan,center,at(dx+edgeZ*Math.tan(theta),edgeZ),shade(78),1.8)
+        const border1=at(-1.19,5),border2=at(1.24,5)
+        line(plan,border1,border2,edge,3)
+        for(const [i,z] of depths.entries()){
+          const [x,y]=at(0,z)
+          if(i)polygon(plan,[at(0,z),at(.93,z),at(.93,z+.58),at(0,z+.58)],shade(26,B),edge)
+          marker(plan,[x,y],i)
+          if(narrow)text(plan,x,y-22,i?'B 안내대':'A 표지판')
+          else text(plan,x-12,y,i?'B':'A','end')
+        }
+        if(mode===1)nodes(plan,'circle',{cx:start[0],cy:start[1],r:5,fill:back,stroke:shade(50),'stroke-dasharray':'2 2'})
+        const angle=(narrow?90:0)+theta*180/Math.PI
+        const phone=nodes(plan,'g',{transform:'translate('+center[0]+' '+center[1]+') rotate('+angle+')'})
+        nodes(phone,'rect',{x:-13,y:-2,width:26,height:9,rx:2.5,fill:fg})
+        nodes(phone,'circle',{cx:0,cy:1,r:1.7,fill:back})
+        if(narrow)text(plan,center[0],center[1]+29,'아이폰')
+        else text(plan,center[0],center[1]+24,'아이폰')
+        if(narrow)text(plan,pw-4,ph-13,mode===2?'회전 약 11.3°':mode===1?'이동 1 m':'시작 지점','end')
+        else text(plan,pw-3,12,mode===2?'회전 약 11.3°':mode===1?'이동 1 m':'시작 지점','end')
+        buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
+      }
+      const apply=st=>{const v=st?.modelContent?.mode; mode=[0,1,2].includes(v)?v:0;draw()}
+      buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+        mode=i;draw()
+        window.exercise?.setWidgetState?.({modelContent:{mode},privateContent:null})?.catch(()=>{})
+      }))
+      window.addEventListener('pp:restore',e=>{const settings=e.detail?.globals;if(settings&&'widgetState' in settings)apply(settings.widgetState)})
+      apply(window.exercise?.widgetState)
+      if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(root)
+    })()
+  </script>
+</div>
+</body></html>

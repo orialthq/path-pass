@@ -1,0 +1,153 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>복도를 그래프로 바꾸기 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp9-thin">
+  <style>
+    #pp9-thin{--road:var(--viz-series-1);--dot:color-mix(in srgb,var(--viz-series-2) 78%,var(--foreground));--route:color-mix(in srgb,var(--road) 74%,var(--foreground));--blocked:color-mix(in srgb,var(--foreground) 6%,var(--background));--floor:color-mix(in srgb,var(--road) 15%,var(--background));--grid:color-mix(in srgb,var(--foreground) 14%,transparent);display:grid;gap:12px}
+    #pp9-thin .pt-row{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
+    #pp9-thin .pt-plan{display:block;width:100%;height:auto}
+    #pp9-thin .pt-plan text{font-family:inherit;dominant-baseline:central;text-anchor:middle;font-weight:500}
+    #pp9-thin .pt-keys{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+    #pp9-thin .pt-keys span{display:inline-flex;align-items:center;gap:6px}
+    #pp9-thin .pt-keys i{display:inline-block;width:11px;height:11px}
+    #pp9-thin .pt-keys .pt-path{height:3px;width:16px;background:var(--route)}
+    #pp9-thin .pt-keys .pt-pixel{background:var(--route)}
+    #pp9-thin .pt-keys .pt-old{background:var(--floor);box-shadow:inset 0 0 0 1px var(--grid)}
+    #pp9-thin .pt-keys .pt-node{background:var(--dot);border-radius:50%}
+    #pp9-thin .pt-keys .pt-corner{width:9px;height:9px;border:1.5px solid var(--route);transform:rotate(45deg)}
+  </style>
+  <div class="pt-row"><h3>가상 복도에서 길 뽑기</h3><span class="text-small text-muted">한 칸 50 cm</span></div>
+  <div class="viz-controls" role="group" aria-label="보행 영역을 그래프로 변환하는 단계">
+    <button class="btn" type="button" aria-pressed="true">보행 영역</button>
+    <button class="btn" type="button" aria-pressed="false">한 번 줄이기</button>
+    <button class="btn" type="button" aria-pressed="false">중심선</button>
+    <button class="btn" type="button" aria-pressed="false">그래프</button>
+  </div>
+  <svg class="pt-plan" role="img" aria-label="A 입구에서 B 갈림길을 지나 C 도서관과 D 매장으로 이어지는 복도"></svg>
+  <div class="pt-row"><div class="pt-keys text-small"></div><span class="pt-count tabular-nums" aria-live="polite" aria-atomic="true"></span></div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp9-thin'), svg=root.querySelector('svg')
+    const buttons=Array.from(root.querySelectorAll('button'))
+    const key=root.querySelector('.pt-keys'),status=root.querySelector('.pt-count')
+    const w=41,h=24
+    let grid=new Uint8Array(w*h)
+    const box=(x1,y1,x2,y2)=>{for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)grid[y*w+x]=1}
+    box(2,3,38,7);box(18,5,22,20);box(34,5,38,20)
+    const phases=[grid.slice()]
+    const around=[-w,1-w,1,w+1,w,w-1,-1,-1-w]
+    for(let loop=0;loop<w;loop++){
+     let changed=0
+     for(let half=0;half<2;half++){
+      const remove=[]
+      grid.forEach((v,k)=>{
+        if(!v)return
+        const p=around.map(d=>grid[k+d]),n=p.reduce((a,b)=>a+b,0)
+        if(n<2||n>6)return
+        let t=0
+        for(let i=0;i<8;i++)if(p[i]===0&&p[(i+1)%8]===1)t++
+        if(t!==1)return
+        const [N,,E,,S,,W]=p
+        if(half===0?(N*E*S||E*S*W):(N*E*W||N*S*W))return
+        remove.push(k)
+      })
+      remove.forEach(k=>grid[k]=0)
+      changed+=remove.length
+     }
+     if(!changed)break
+     phases.push(grid.slice())
+    }
+    const cell=k=>[k%w,Math.floor(k/w)]
+    const adj=k=>[-w,1,w,-1].map(d=>k+d).filter(n=>grid[n])
+    const points=Array.from(grid.keys()).filter(k=>grid[k]===1)
+    const nodes=points.filter(k=>adj(k).length!==2)
+    const bends=points.filter(k=>adj(k).length===2&&adj(k).reduce((a,b)=>a+b,0)!==k*2)
+    const branches=[]
+    for(const a of nodes)for(const next of adj(a)){
+     const chain=[a,next]
+     let prev=a,b=next
+     while(!nodes.includes(b)){
+      const c=adj(b).find(k=>k!==prev)
+      chain.push(c)
+      prev=b;b=c
+     }
+     if(b>a)branches.push(chain)
+    }
+    const [A,B,D,C]=nodes,K=bends[0]
+    const labels=new Map([[A,'A 입구'],[B,'B 갈림길'],[K,'K 모퉁이'],[C,'C 도서관'],[D,'D 매장']])
+    let phase=0
+    const add=(tag,attrs,text)=>{
+      const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))
+      if(text!=null)el.textContent=text
+      svg.append(el)
+      return el
+    }
+    function legend(type,label){
+      const item=document.createElement('span'),i=document.createElement('i')
+      i.className='pt-'+type;i.setAttribute('aria-hidden','true');item.append(i,label);key.append(item)
+    }
+    function draw(){
+      const width=Math.round(svg.getBoundingClientRect().width)||360
+      const u=width/w,y0=Math.max(21,u*1.45),H=y0*2+18*u
+      const x=k=>(cell(k)[0]+.5)*u,y=k=>y0+(cell(k)[1]-2.5)*u
+      const font=width<435?12:14
+      const label=(X,Y,msg)=>add('text',{x:X,y:Y,'font-size':font,fill:'var(--foreground)'},msg)
+      const gridLayer=(img,fill,pad)=>{
+        let d=''
+        img.forEach((v,k)=>{if(v){
+          const side=u-2*pad;d+='M'+(x(k)-side/2)+' '+(y(k)-side/2)+'h'+side+'v'+side+'h-'+side+'Z'
+        }})
+        add('path',{d,fill})
+      }
+      svg.replaceChildren();key.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+width+' '+H)
+      add('rect',{x:0,y:0,width,height:H,rx:10,fill:'var(--blocked)'})
+      const outline=[[2,3],[39,3],[39,21],[34,21],[34,8],[23,8],[23,21],[18,21],[18,8],[2,8]]
+      add('polygon',{points:outline.map(([X,Y])=>[X*u,y0+(Y-3)*u].join(',')).join(' '),fill:phase===3?'var(--floor)':'var(--background)',stroke:'var(--grid)','stroke-width':1.4})
+      if(phase<3){
+        if(phase>0)gridLayer(phases[0],'var(--floor)',.45)
+        gridLayer(phases[phase],phase===0?'color-mix(in srgb,var(--road) 50%,var(--background))':'var(--route)',.45)
+        legend('pixel',phase===0?'보행 가능한 칸':phase===1?'남은 칸':'중심선')
+        if(!phase)key.querySelector('i').style.background='color-mix(in srgb,var(--road) 50%,var(--background))'
+        if(phase>0)legend('old','원래 보행 영역')
+        status.textContent=buttons[phase].textContent+'  '+phases[phase].reduce((a,b)=>a+b,0)+'칸'
+      }else{
+        for(const path of branches){
+          const start=path[0],end=path.at(-1),cost=(path.length-1)*.5
+          add('polyline',{points:path.map(k=>x(k)+','+y(k)).join(' '),fill:'none',stroke:'var(--route)','stroke-width':width<430?3.5:4.5,'stroke-linejoin':'round'})
+          const X=end===B?(x(A)+x(B))/2:end===C?x(K)-3.6*u:x(B)-3.6*u
+          const Y=end===B?y(A)+u*4.1:(y(start)+y(end))/2
+          const left=font*1.85
+          add('rect',{x:X-left,y:Y-font*.77,width:left*2,height:font*1.54,rx:5,fill:'var(--background)'})
+          label(X,Y,cost+' m')
+        }
+        for(const k of nodes){
+          const r=width<430?6.3:8
+          add('circle',{cx:x(k),cy:y(k),r,fill:'var(--dot)',stroke:'var(--background)','stroke-width':2})
+          if(k===B)add('circle',{cx:x(k),cy:y(k),r:r+2.7,fill:'none',stroke:'var(--dot)','stroke-width':1.4})
+        }
+        const a=width<430?4:5.2
+        add('rect',{x:x(K)-a,y:y(K)-a,width:a*2,height:a*2,fill:'var(--background)',stroke:'var(--route)','stroke-width':2,transform:'rotate(45 '+x(K)+' '+y(K)+')'})
+        legend('node','노드');legend('path','구간');legend('corner','꺾이는 위치')
+        status.textContent='노드 '+nodes.length+'개, 구간 '+branches.length+'개'
+      }
+      for(const [k,t] of labels){
+        const bottom=k===D||k===C
+        label(x(k),bottom?H-y0/2:y0/2,t)
+      }
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===phase)))
+      svg.setAttribute('aria-label',status.textContent+'. 입구 A에서 갈림길 B까지 8m. B에서 아래로 매장 D까지 6m. B에서 오른쪽으로 가서 K를 돌아 도서관 C까지 14m.')
+    }
+    function restore(state){
+      const n=(state?.modelContent??state)?.thinningStage
+      phase=[0,1,2,3].includes(n)?n:0;draw()
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      phase=i;draw()
+      window.exercise?.setWidgetState?.({modelContent:{thinningStage:phase},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(root)
+  })()
+  </script>
+</div>
+</body></html>

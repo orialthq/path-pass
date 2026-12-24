@@ -1,0 +1,95 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>복도를 그래프로 바꾸기 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp9-bend">
+  <style>
+    #pp9-bend{--ink:var(--foreground);--map:color-mix(in srgb,var(--viz-series-1) 10%,var(--background));--walk:color-mix(in srgb,var(--viz-series-1) 76%,var(--foreground));--marker:color-mix(in srgb,var(--viz-series-2) 78%,var(--foreground));--hatch:color-mix(in srgb,var(--ink) 16%,transparent);--no:color-mix(in srgb,var(--red) 82%,var(--ink));--yes:color-mix(in srgb,var(--green) 73%,var(--ink));--chord:var(--no);display:grid;gap:12px}
+    #pp9-bend .pb-row{display:flex;align-items:center;justify-content:space-between;gap:7px 14px;flex-wrap:wrap}
+    #pp9-bend .pb-map{display:block;width:100%;height:auto}
+    #pp9-bend .pb-map text{font-family:inherit;text-anchor:middle;dominant-baseline:central;fill:var(--ink);font-weight:500}
+    #pp9-bend .pb-legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px 16px}
+    #pp9-bend .pb-legend span{display:inline-flex;align-items:center;gap:6px}
+    #pp9-bend .pb-legend i{display:inline-block;width:20px;border-top:3px solid var(--walk)}
+    #pp9-bend i.pb-cut{border-top:2px dashed var(--chord)}
+  </style>
+  <div class="pb-row"><h3>B에서 C까지</h3><div class="viz-controls" role="group" aria-label="복도 가운데의 구조">
+    <button class="btn" type="button" aria-pressed="true">벽이 있는 복도</button>
+    <button class="btn" type="button" aria-pressed="false">열린 광장</button>
+  </div></div>
+  <svg class="pb-map" role="img" aria-label="복도의 모퉁이를 도는 경로와 두 지점을 곧바로 잇는 선 비교"></svg>
+  <div class="pb-row"><div class="pb-legend text-small">
+    <span><i></i>모퉁이 경유 14 m</span><span><i class="pb-cut"></i>직선 10 m</span>
+  </div><b class="pb-choice" aria-live="polite"></b></div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp9-bend'),svg=root.querySelector('svg')
+    const opt=Array.from(root.querySelectorAll('button')),choice=root.querySelector('.pb-choice')
+    const B=[0,0],K=[8,0],C=[8,6],D=[0,6]
+    const X0=1.25,X1=6.75,Z0=1.25
+    let open=false
+    function add(tag,attrs,msg,parent=svg){
+      const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))
+      if(msg!=null)el.textContent=msg
+      parent.append(el);return el
+    }
+    function render(){
+      const width=Math.round(svg.getBoundingClientRect().width)||360,unit=width/14
+      const height=unit*9
+      const cx=x=>(x+3)*unit,cy=z=>(z+1.5)*unit
+      const point=([x,z])=>cx(x)+','+cy(z)
+      const font=width<460?12:14,ink='var(--ink)',bg='var(--background)'
+      const label=(x,z,t,back=false)=>{
+        if(back){
+          const tw=font*(t.length*.65+.48)
+          add('rect',{x:cx(x)-tw/2,y:cy(z)-font*.8,width:tw,height:font*1.6,rx:4,fill:bg})
+        }
+        add('text',{x:cx(x),y:cy(z),'font-size':font},t)
+      }
+      function rect(x,z,w,h,fill){
+        add('rect',{x:cx(x),y:cy(z),width:w*unit,height:h*unit,fill})
+      }
+      root.style.setProperty('--chord',open?'var(--yes)':'var(--no)')
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+width+' '+height)
+      const defs=add('defs',{}),hatch=add('pattern',{id:'pb-stripe',patternUnits:'userSpaceOnUse',width:9,height:9},null,defs)
+      add('rect',{width:9,height:9,fill:'color-mix(in srgb,var(--foreground) 7%,var(--background))'},null,hatch)
+      add('path',{d:'M-1 1L1 -1M0 9L9 0M8 10L10 8',stroke:'var(--hatch)','stroke-width':1.6},null,hatch)
+      rect(-3,-1.5,14,9,'var(--map)')
+      const wall='url(#pb-stripe)'
+      rect(-3,-1.5,14,.25,wall);rect(9.25,-1.25,1.75,8.75,wall)
+      rect(-3,Z0,1.75,6.25,wall)
+      if(!open)rect(X0,Z0,X1-X0,7.5-Z0,wall)
+      add('path',{d:'M'+point([-3,0])+' H'+cx(0)+' V'+cy(6),fill:'none',stroke:'var(--walk)',opacity:.3,'stroke-width':3})
+      add('polyline',{points:[B,K,C].map(point).join(' '),fill:'none',stroke:'var(--walk)','stroke-width':4,'stroke-linejoin':'round'})
+      add('polyline',{points:[B,C].map(point).join(' '),fill:'none',stroke:'var(--chord)','stroke-width':3,'stroke-dasharray':'7 5'})
+      const r=width<430?10:12
+      for(const [p,name] of [[B,'B'],[C,'C'],[D,'D']]){
+        const x=cx(p[0]),y=cy(p[1])
+        add('circle',{cx:x,cy:y,r,fill:bg,stroke:name==='D'?'var(--hatch)':'var(--marker)','stroke-width':2.3})
+        label(...p,name)
+      }
+      const a=width<430?4.4:5.7
+      add('rect',{x:cx(8)-a,y:cy(0)-a,width:a*2,height:a*2,transform:'rotate(45 '+cx(8)+' '+cy(0)+')',fill:bg,stroke:'var(--walk)','stroke-width':2})
+      label(8.72,-.53,'K')
+      label(4,0,'8 m',true);label(8,3,'6 m',true)
+      const mx=cx(4),my=cy(3)
+      add('circle',{cx:mx,cy:my,r:r+1,fill:bg,stroke:'var(--chord)','stroke-width':1.5})
+      const d=open?'M-5 0L-1 4L6 -4':'M-4 -4L4 4M-4 4L4 -4'
+      add('path',{transform:'translate('+mx+' '+my+')',d,stroke:'var(--chord)','stroke-width':2.5,'stroke-linecap':'round',fill:'none'})
+      label(4,5.66,open?'보행 가능 영역':'벽으로 막힌 구역',true)
+      choice.textContent=open?'직선 통과 가능':'직선 통과 불가'
+      opt.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(open))))
+      svg.setAttribute('aria-label',opt[Number(open)].textContent+'. B에서 K까지 8m, K에서 C까지 6m. 직선거리는 10m. '+choice.textContent)
+    }
+    function restore(s){
+      open=(s?.modelContent??s)?.openPlaza===true;render()
+    }
+    opt.forEach((b,i)=>b.addEventListener('click',()=>{
+      open=i===1;render()
+      window.exercise?.setWidgetState?.({modelContent:{openPlaza:open},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(render).observe(root)
+  })()
+  </script>
+</div>
+</body></html>

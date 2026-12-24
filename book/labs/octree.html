@@ -1,0 +1,98 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>지도를 나눠 불러오기 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp28-octree">
+  <style>
+    #pp28-octree{display:grid;gap:10px;--o28-base:color-mix(in srgb,var(--viz-series-1) 10%,var(--background));--o28-side:color-mix(in srgb,var(--viz-series-1) 21%,var(--background));--o28-dark:color-mix(in srgb,var(--viz-series-1) 31%,var(--background));--o28-line:color-mix(in srgb,var(--viz-series-1) 50%,var(--foreground));--o28-hot:color-mix(in srgb,var(--viz-series-2) 35%,var(--background));--o28-warm:color-mix(in srgb,var(--viz-series-2) 52%,var(--background));--o28-deep:color-mix(in srgb,var(--viz-series-2) 69%,var(--background));--o28-target:color-mix(in srgb,var(--viz-series-2) 64%,var(--foreground))}
+    #pp28-octree .o28-view{display:block;width:100%;height:auto;min-width:0}
+    #pp28-octree .o28-view text{font-family:inherit;fill:var(--foreground);dominant-baseline:central}
+    #pp28-octree .o28-row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+  </style>
+  <h3>옥트리로 한 지점 찾기</h3>
+  <div class="viz-controls" role="group" aria-label="공간을 나누는 단계">
+    <button class="btn" type="button" aria-pressed="true">처음</button>
+    <button class="btn" type="button" aria-pressed="false">8칸 분할</button>
+    <button class="btn" type="button" aria-pressed="false">표시한 칸 확대</button>
+  </div>
+  <div class="o28-row text-small"><span id="o28-scale"></span><span>원 표시가 찾는 지점</span></div>
+  <svg role="img" class="o28-view" aria-label="입체 공간을 여덟 칸씩 나누는 과정"></svg>
+  <div class="o28-row tabular-nums" aria-live="polite" aria-atomic="true">
+    <span id="o28-extent"></span><strong id="o28-count"></strong>
+    <span class="sr-only" id="o28-alt"></span>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp28-octree'),get=s=>root.querySelector(s)
+    const svg=get('svg'),btn=Array.from(root.querySelectorAll('button'))
+    const fg='var(--foreground)',bg='var(--background)',plain=['base','side','dark','line'],chosen=['hot','warm','deep','target']
+    let step=0,last=0
+    function add(tag,attrs){
+      const n=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v))
+      svg.appendChild(n)
+      return n
+    }
+    function label(x,y,value,size=13){
+      add('text',{x,y,'text-anchor':'middle','font-size':size,'font-weight':500}).textContent=value
+    }
+    function cube(cx,cy,r,selected){
+      const [roof,l,rgt,edge]=(selected?chosen:plain).map(k=>'var(--o28-'+k+')')
+      const dy=r*.56,dz=r*.91
+      function face(points,fill){
+        add('polygon',{points:points.map(([x,y])=>(cx+x)+','+(cy+y)).join(' '),fill,stroke:edge,'stroke-width':selected?1.6:1,'stroke-linejoin':'round'})
+      }
+      face([[-r,0],[0,dy],[0,dy+dz],[-r,dz]],l)
+      face([[0,dy],[r,0],[r,dz],[0,dy+dz]],rgt)
+      face([[0,-dy],[r,0],[0,dy],[-r,0]],roof)
+      if(selected){
+        add('circle',{cx,cy,r:Math.max(4,Math.min(6,r*.15)),fill:bg,stroke:fg,'stroke-width':2})
+        add('circle',{cx,cy,r:1.8,fill:fg})
+      }
+    }
+    function draw(){
+      const w=Math.round(svg.getBoundingClientRect().width)||360
+      last=w
+      const r=Math.min(58,(w/2-19)/4.22),h=3.25*r+61,centers=[w*.25,w*.75],fs=w<400?12:14
+      svg.replaceChildren()
+      svg.setAttribute('viewBox',[0,0,w,h].join(' '))
+      if(step===0){
+        cube(w/2,1.05*r+12,r*1.68,true)
+        label(w/2,h-15,'전체 높이 0~8 m',fs)
+      }else{
+        const s=step===1?4:2,base=step===1?0:4
+        for(let j=0;j<2;j++){
+          const center=centers[j],y=r*1.2+12,offset=r*1.085
+          const cells=[[0,-offset*.56],[-offset,0],[offset,0],[0,offset*.56]]
+          cells.forEach(([dx,dy],i)=>cube(center+dx,y+dy,r,j===1&&i===(step===1?3:2)))
+          label(center,h-15,(j===0?'아래쪽 ':'위쪽 ')+(base+j*s)+'~'+(base+(j+1)*s)+' m',fs)
+        }
+      }
+      const title=['전체 공간','위아래 네 칸씩 분리','직전 단계의 표시된 칸 내부'][step]
+      const size=[8,4,2][step]
+      const counts=['최종 구획 1칸','최종 구획 8칸','최종 구획 15칸 (7 + 8)'][step]
+      get('#o28-scale').textContent=title
+      get('#o28-extent').textContent='지점을 포함한 칸의 한 변 '+size+' m'
+      get('#o28-count').textContent=counts
+      const msg=['한 변이 8 m인 공간에 찾는 지점이 있어.','높이 4~8 m에 있는 앞쪽 칸을 선택했어.','선택한 공간을 다시 8칸으로 나눴어. 찾는 지점은 높이 6~8 m의 오른쪽 칸에 있어.'][step]
+      get('#o28-alt').textContent=msg
+      svg.setAttribute('aria-label',msg)
+      btn.forEach((b,i)=>b.setAttribute('aria-pressed',String(step===i)))
+    }
+    function restore(s){
+      const i=s?.modelContent?.step
+      step=[0,1,2].includes(i)?i:0
+      draw()
+    }
+    btn.forEach((b,i)=>b.addEventListener('click',()=>{
+      step=i
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{step},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(Math.round(svg.getBoundingClientRect().width)!==last)draw()}).observe(root)
+    else window.addEventListener('resize',draw)
+  })()
+  </script>
+</div>
+</body></html>

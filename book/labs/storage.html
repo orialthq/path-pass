@@ -1,0 +1,149 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>공간 데이터 저장 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp27-storage">
+  <style>
+    #pp27-storage{display:grid;gap:11px;--p27-wall:color-mix(in srgb,var(--viz-series-1) 78%,var(--foreground));--p27-path:color-mix(in srgb,var(--viz-series-2) 74%,var(--foreground));--p27-faint:color-mix(in srgb,var(--viz-series-1) 11%,var(--background));--p27-rule:color-mix(in srgb,var(--foreground) 19%,var(--background));--p27-edge:color-mix(in srgb,var(--foreground) 60%,var(--background))}
+    #pp27-storage .p27-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px}
+    #pp27-storage .p27-view{display:block;width:100%;height:auto;min-width:0}
+    #pp27-storage .p27-view text{font-family:inherit;dominant-baseline:central;fill:var(--foreground)}
+    #pp27-storage .p27-key{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap}
+    #pp27-storage .p27-key span{display:inline-flex;align-items:center;gap:6px}
+    #pp27-storage .p27-key i{display:inline-block;width:14px;height:10px;border-radius:2px}
+    #pp27-storage .p27-one{background:var(--p27-wall)}
+    #pp27-storage .p27-two{background:var(--p27-path)}
+    #pp27-storage .p27-key [hidden]{display:none}
+  </style>
+  <h3>같은 복도의 세 가지 저장 형태</h3>
+  <div class="viz-controls" role="group" aria-label="복도 데이터 종류">
+    <button type="button" class="btn" aria-pressed="true">3D 점 구름</button>
+    <button type="button" class="btn" aria-pressed="false">평면 지도</button>
+    <button type="button" class="btn" aria-pressed="false">경로 그래프</button>
+  </div>
+  <div class="p27-head text-small">
+    <div class="p27-key">
+      <span><i class="p27-one"></i><span id="p27-first"></span></span>
+      <span><i class="p27-two"></i><span id="p27-second"></span></span>
+    </div>
+    <span>가상 복도 B1</span>
+  </div>
+  <svg class="p27-view tabular-nums" role="img" aria-label="한 번 꺾이는 가상 복도"></svg>
+  <div class="p27-head tabular-nums" aria-live="polite" aria-atomic="true">
+    <span id="p27-data"></span>
+    <strong id="p27-size"></strong>
+    <span class="sr-only" id="p27-alt"></span>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp27-storage')
+    const q=s=>root.querySelector(s),svg=q('svg'),buttons=Array.from(root.querySelectorAll('button'))
+    const area=[[-1,-1],[6,-1],[6,4],[4,4],[4,1],[-1,1]]
+    const walls=[area.slice(0,3),area.slice(3)]
+    const graph={nodes:{A:[0,0],B:[5,0],C:[5,3]},edges:[['A','B',5],['B','C',3]]}
+    const floorPoints=[],wallPoints=[]
+    for(let x=-10;x<60;x++)for(let z=-10;z<40;z++){
+      if(z<10||x>=40)floorPoints.push([(x+.5)/10,0,(z+.5)/10])
+    }
+    for(const wall of walls)for(let i=1;i<wall.length;i++){
+      const [x,z]=wall[i-1],dx=wall[i][0]-x,dz=wall[i][1]-z,n=10*Math.hypot(dx,dz)
+      for(let j=0;j<n;j++)for(let h=0;h<24;h++){
+        wallPoints.push([(x*10+Math.sign(dx)*(j+.5))/10,(h+.5)/10,(z*10+Math.sign(dz)*(j+.5))/10])
+      }
+    }
+    const sets=[floorPoints.concat(wallPoints),{area,walls},graph]
+    const bytes=sets.map(data=>JSON.stringify(data).length)
+    const labels=[['벽의 점','바닥의 점'],['벽','너비 표시'],['지점','연결 구간']]
+    const details=['점 '+sets[0].length.toLocaleString('en-US')+'개','바닥 면 1개, 꺾인 벽선 2개','지점 3개, 구간 2개']
+    const alt=['바닥 점 2,000개와 두 벽의 점 4,800개로 만든 입체 복도.','폭 2 m인 복도를 위에서 본 모습. 벽과 걸을 수 있는 면이 표시돼.','입구 A에서 5 m 직진해 B에서 오른쪽으로 꺾고, 3 m 더 걸으면 도착점 C야.']
+    let stage=0,lastW=0
+    const blue='var(--p27-wall)',orange='var(--p27-path)',edge='var(--p27-edge)',pale='var(--p27-faint)',rule='var(--p27-rule)',bg='var(--background)'
+    function el(tag,attr){
+      const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [key,val] of Object.entries(attr))node.setAttribute(key,String(val))
+      svg.appendChild(node)
+      return node
+    }
+    function path(d,stroke,sw=1,fill='none'){
+      return el('path',{d,fill,stroke,'stroke-width':sw,'stroke-linecap':'round','stroke-linejoin':'round'})
+    }
+    function text(x,y,str,size=13,weight=500,anchor='middle'){
+      const n=el('text',{x,y,'font-size':size,'font-weight':weight,'text-anchor':anchor})
+      n.textContent=str
+    }
+    function draw(){
+      const w=Math.round(svg.getBoundingClientRect().width)||360
+      lastW=w
+      const u=Math.min(55,(w-40)/7),h=5*u+36,fs=w<410?12:14
+      svg.replaceChildren()
+      svg.setAttribute('viewBox',[0,0,w,h].join(' '))
+      svg.setAttribute('aria-label',alt[stage])
+      if(stage===0){
+        const s=Math.min((w-22)/7.96,(h-18)/5.572)
+        const project=([x,y,z])=>[w/2+(x+1-.48*(z+1)-3.02)*s,h/2+(.21*(x+1)+.47*(z+1)-.73*y-1.034)*s]
+        function dots(points,ink,alpha){
+          const d=points.map(p=>{
+            const [x,y]=project(p)
+            return 'M'+x.toFixed(2)+' '+y.toFixed(2)+'h.01'
+          }).join('')
+          path(d,ink,Math.max(1.27,s*.038)).setAttribute('opacity',alpha)
+        }
+        dots(floorPoints,orange,.94)
+        dots(wallPoints,blue,.77)
+      }else{
+        const X=x=>w/2+(x-2.5)*u,Z=z=>18+(z+1)*u
+        const trace=pts=>pts.map(([x,z],i)=>(i?'L':'M')+X(x)+' '+Z(z)).join(' ')
+        path(trace(area)+'Z','none',0,stage===1?pale:'var(--background)')
+        for(const wall of walls)path(trace(wall),stage===1?blue:rule,stage===1?4:2)
+        if(stage===1){
+          const x=X(-.36),a=Z(-1)+5,b=Z(1)-5
+          path('M'+x+' '+a+'V'+b,orange,1.8)
+          for(const [y,dir] of [[a,1],[b,-1]]){
+            path('M'+(x-4)+' '+(y+dir*6)+'L'+x+' '+y+'L'+(x+4)+' '+(y+dir*6),orange,1.8)
+          }
+          text(x+10,Z(0),'2 m',fs,600,'start')
+          text(X(2.6),Z(0),'보행 공간',fs,600)
+          path('M'+X(1)+' '+(Z(1)+4)+'v20h-18',edge,1)
+          text(X(1)-24,Z(1)+24,'벽',fs,500,'end')
+          const x1=X(4)+6,x2=X(6)-6,y=Z(3.3)
+          path('M'+x1+' '+y+'H'+x2,orange,1.8)
+          for(const [xx,d] of [[x1,1],[x2,-1]]){
+            path('M'+(xx+d*6)+' '+(y-4)+'L'+xx+' '+y+'L'+(xx+d*6)+' '+(y+4),orange,1.8)
+          }
+          text(X(5),y-16,'2 m',fs,600)
+        }else{
+          path(trace(Object.values(graph.nodes)),orange,4)
+          text(X(2.5),Z(0)-17,'5 m',fs,600)
+          text(X(5)+12,Z(1.5),'3 m',fs,600,'start')
+          for(const [name,[x,z]] of Object.entries(graph.nodes)){
+            el('circle',{cx:X(x),cy:Z(z),r:7.5,stroke:blue,'stroke-width':3.5,fill:bg})
+            text(X(x),Z(z)+(name==='C'?24:-23),name,fs,650)
+          }
+          text(X(-.55),Z(2.15),'A에서 C까지',fs,500,'start')
+          text(X(-.55),Z(2.15)+31,graph.edges.reduce((sum,e)=>sum+e[2],0)+' m',23,600,'start')
+        }
+      }
+      q('#p27-first').textContent=labels[stage][0]
+      q('#p27-second').textContent=labels[stage][1]
+      q('#p27-data').textContent=details[stage]
+      q('#p27-size').textContent='JSON '+bytes[stage].toLocaleString('en-US')+' 바이트'
+      q('#p27-alt').textContent=alt[stage]
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(stage===i)))
+    }
+    function restore(s){
+      const n=s?.modelContent?.stage
+      stage=[0,1,2].includes(n)?n:0
+      draw()
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      stage=i
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{stage,layer:b.textContent},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(Math.round(svg.getBoundingClientRect().width)!==lastW)draw()}).observe(root)
+    else window.addEventListener('resize',draw)
+  })()
+  </script>
+</div>
+</body></html>

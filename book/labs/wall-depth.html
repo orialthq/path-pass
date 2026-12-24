@@ -1,0 +1,103 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>깊이 지도 읽기 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp-wall-depth">
+  <style>
+    #pp-wall-depth {--r:var(--viz-series-1);--d:var(--viz-series-2);--ink:var(--foreground);--edge:color-mix(in srgb,var(--foreground) 23%,transparent);--panel:color-mix(in srgb,var(--foreground) 10%,var(--background));container-type:inline-size}
+    #pp-wall-depth .pw-scene {display:block;width:100%;height:auto}
+    #pp-wall-depth .pw-scene text{fill:var(--foreground);font-family:inherit}
+    #pp-wall-depth .pw-grid {display:grid;gap:var(--font-size-base);grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;margin-top:calc(var(--font-size-base)*.5)}
+    #pp-wall-depth .pw-read {display:grid;gap:var(--font-size-base)}
+    #pp-wall-depth .pw-reading{display:flex;justify-content:space-between;align-items:center;gap:calc(var(--font-size-base)*.5)}
+    #pp-wall-depth .pw-reading span {display:inline-flex;align-items:center;gap:calc(var(--font-size-base)*.5)}
+    #pp-wall-depth .pw-sample {width:22px;border-top:3px solid var(--r);display:inline-block}
+    #pp-wall-depth .pw-sample.pw-dep {border-top:3px dashed var(--d)}
+    #pp-wall-depth .pw-vals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;text-align:center;margin-top:calc(var(--font-size-base)*.5)}
+    #pp-wall-depth .pw-vals div{background:color-mix(in srgb,var(--d) 12%,transparent);padding-block:calc(var(--font-size-base)*.55)}
+    #pp-wall-depth .pw-vals div:last-child{background:color-mix(in srgb,var(--d) 25%,transparent)}
+    #pp-wall-depth .pw-vals span{display:block}
+    #pp-wall-depth .pw-reading b,#pp-wall-depth .pw-vals b{font-weight:500}
+    #pp-wall-depth .pw-small {display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--font-size-base)*.25);flex-wrap:wrap}
+    @container (max-width:615px){#pp-wall-depth .pw-grid{grid-template-columns:100%;gap:calc(var(--font-size-base)*.75)}#pp-wall-depth .pw-read{gap:calc(var(--font-size-base)*.65)}}
+  </style>
+  <div class="viz-controls" role="group" aria-label="벽 방향 선택">
+    <button class="btn" data-tilt="0" type="button" aria-pressed="true">정면으로 본 벽</button>
+    <button class="btn" data-tilt="1" type="button" aria-pressed="false">오른쪽이 가까운 벽</button>
+  </div>
+  <div class="pw-grid">
+    <div>
+      <div class="pw-small"><h3>위에서 본 모습</h3><span class="text-small text-muted">오차가 없는 예시</span></div>
+      <svg class="pw-scene" role="img" aria-label="카메라에서 벽까지의 직선거리와 정면 방향 깊이"></svg>
+    </div>
+    <div class="pw-read tabular-nums" aria-live="polite" aria-atomic="true">
+      <div class="pw-reading"><span><i aria-hidden="true" class="pw-sample"></i>카메라에서 B까지 직선거리</span><b id="pw-ray"></b></div>
+      <div class="pw-reading"><span><i aria-hidden="true" class="pw-sample pw-dep"></i>B의 깊이</span><b id="pw-depth"></b></div>
+      <div>
+        <div class="pw-small"><h3>깊이 지도의 가운데 한 줄</h3><span class="text-small text-muted">단위 m</span></div>
+        <div class="pw-vals"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (()=>{
+      const root=document.getElementById('pp-wall-depth')
+      const find=s=>root.querySelector(s)
+      const svg=find('.pw-scene')
+      const buttons=Array.from(root.querySelectorAll('button'))
+      const textColor='var(--ink)', blue='var(--r)', orange='var(--d)', edge='var(--edge)'
+      const slopes=[-8/15,-4/15,0,4/15,8/15]
+      const captions=['왼쪽','','A','','B']
+      let tilted=false
+      const add=(tag,attrs,str)=>{
+        const n=document.createElementNS('http://www.w3.org/2000/svg',tag)
+        Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v))
+        if(str)n.textContent=str
+        svg.append(n)
+      }
+      const line=(x1,y1,x2,y2,stroke,sw=1,dash='none')=>add('line',{x1,y1,x2,y2,stroke,'stroke-width':sw,'stroke-dasharray':dash})
+      const label=(x,y,t,anchor='middle')=>add('text',{x,y,'text-anchor':anchor,'dominant-baseline':'middle'},t)
+      function draw(){
+        const w=svg.getBoundingClientRect().width || 320
+        const s=Math.min(58,(w-34)/4.6)
+        const ox=w/2+.25*s,oy=(tilted?4.23:3.1)*s+35, h=oy+37, m=tilted ? .5 : 0
+        const X=x=>ox+x*s,Y=z=>oy-z*s
+        const pts=slopes.map(k=>{const z=3/(1+k*m);return {x:k*z,z}})
+        const b=pts[4], bx=X(b.x),by=Y(b.z), length=Math.hypot(b.x,b.z)
+        svg.replaceChildren()
+        svg.setAttribute('viewBox',[0,0,w,h].join(' '))
+        svg.setAttribute('aria-label','카메라는 위쪽을 바라봅니다. A의 깊이는 3 m, B의 깊이는 '+b.z.toFixed(2)+' m입니다. B까지 직선거리는 '+length.toFixed(2)+' m입니다.')
+        const left=pts[0].x-.22,right=b.x+.22
+        const lx=X(left),ly=Y(3-m*left),rx=X(right),ry=Y(3-m*right)
+        add('polygon',{points:[[lx,ly-10],[rx,ry-10],[rx,ry],[lx,ly]].map(p=>p.join(',')).join(' '),fill:'var(--panel)'})
+        line(lx,ly,rx,ry,textColor,1.6)
+        label(X(-1.06),Y(3+m*1.06)-23,'벽')
+        line(X(-2.2),oy,X(1.99),oy,'var(--muted-foreground)',1.1)
+        label(X(-2.19),oy+19,'카메라 기준면','start')
+        pts.forEach((p,i)=>{
+          const x=X(p.x),y=Y(p.z)
+          line(ox,oy,x,y,i===4?blue:i===2?'var(--muted-foreground)':edge,i===4?2.6:1.2)
+        })
+        line(bx,oy,bx,by,orange,2.7,'6 4')
+        add('path',{d:'M'+(bx-10)+' '+oy+' v-10 h10',fill:'none',stroke:orange,'stroke-width':1.4})
+        pts.forEach((p,i)=>add('circle',{cx:X(p.x),cy:Y(p.z),r:i===4||i===2?4.5:3,fill:i===4?blue:textColor}))
+        label(ox,Y(3)-24,'A')
+        label(bx,by-24,'B')
+        label(ox-6,Y(2.68),'3 m','end')
+        add('rect',{x:ox-15,y:oy,width:30,height:10,rx:3,fill:textColor})
+        add('circle',{cx:ox,cy:oy+3,r:2,fill:'var(--background)'})
+        label(ox,oy+24,'아이폰')
+        find('#pw-ray').textContent=length.toFixed(2)+' m'
+        find('#pw-depth').textContent=b.z.toFixed(2)+' m'
+        find('.pw-vals').innerHTML=pts.map((p,i)=>'<div><span class="text-small">'+(captions[i]||'&nbsp;')+'</span><b>'+p.z.toFixed(2)+'</b></div>').join('')
+        buttons.forEach(btn=>btn.setAttribute('aria-pressed',String((btn.dataset.tilt==='1')===tilted)))
+      }
+      function restore(v){tilted=v?.modelContent?.rightCloser===true;draw()}
+      buttons.forEach(btn=>btn.addEventListener('click',()=>{
+        tilted=btn.dataset.tilt==='1'
+        draw()
+        window.exercise?.setWidgetState?.({modelContent:{rightCloser:tilted},privateContent:null})?.catch(()=>{})
+      }))
+      restore(window.exercise?.widgetState)
+      window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+      if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(svg.parentElement)
+    })()
+  </script>
+</div>
+</body></html>

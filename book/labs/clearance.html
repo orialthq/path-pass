@@ -1,0 +1,119 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>걸을 수 있는 공간 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp8-width">
+  <style>
+    #pp8-width{--sky:var(--viz-series-1);--stone:color-mix(in srgb,var(--viz-series-2) 74%,var(--foreground));--line:color-mix(in srgb,var(--sky) 74%,var(--foreground));--ink:color-mix(in srgb,var(--foreground) 82%,var(--background));--shade:color-mix(in srgb,var(--foreground) 9%,var(--background));--ice:color-mix(in srgb,var(--sky) 21%,var(--background));display:grid;gap:12px}
+    #pp8-width .pw-head,#pp8-width .pw-values{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px}
+    #pp8-width .pw-plot{width:100%;height:auto;display:block}
+    #pp8-width .pw-plot text{font-family:inherit;font-weight:500;dominant-baseline:central}
+    #pp8-width .pw-key{display:flex;flex-wrap:wrap;gap:5px 16px}
+    #pp8-width .pw-key span{display:inline-flex;align-items:center;gap:6px}
+    #pp8-width .pw-key i{display:inline-block;height:12px;width:12px}
+    #pp8-width .pw-free{background:var(--ice);box-shadow:inset 0 0 0 1px var(--sky)}
+    #pp8-width .pw-person{border-radius:50%;background:var(--ink)}
+    #pp8-width .pw-total{border-radius:50%;border:1.5px dashed var(--ink)}
+    #pp8-width .pw-values span{display:flex;gap:7px;align-items:baseline}
+  </style>
+  <div class="pw-head"><h3>몸의 중심이 지나갈 수 있는 범위</h3><span class="text-small text-muted">가상 복도</span></div>
+  <div>
+    <div class="pw-head tabular-nums">
+      <label for="pw-pad">한쪽 여유 폭 <b id="pw-extra">0 cm</b></label>
+      <span>필요한 전체 폭 <b id="pw-all">60 cm</b></span>
+    </div>
+    <input type="range" class="form-range" id="pw-pad" min="0" max="30" step="5" value="0" aria-label="한쪽 여유 폭">
+  </div>
+  <svg class="pw-plot" role="img" aria-label="윗길과 아랫길의 통과 가능 여부"></svg>
+  <div class="pw-key text-small">
+    <span><i class="pw-free"></i>중심이 놓일 수 있는 곳</span>
+    <span><i class="pw-person"></i>몸 너비 60 cm</span>
+    <span><i class="pw-total"></i>여유 포함</span>
+  </div>
+  <div class="pw-values tabular-nums" aria-live="polite" aria-atomic="true">
+    <span>윗길 80 cm <b id="pw-top"></b></span><span>아랫길 140 cm <b id="pw-bottom"></b></span>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp8-width')
+    const find=s=>root.querySelector(s),svg=find('svg'),range=find('input')
+    function add(tag,attrs,label,parent=svg){
+      const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))
+      if(label!=null)el.textContent=label
+      parent.append(el)
+      return el
+    }
+    function draw(){
+      const width=Math.round(svg.getBoundingClientRect().width)||360,u=width/26
+      const pad=range.valueAsNumber,diameter=60+pad*2,r=diameter/40
+      const ink='var(--ink)',bg='var(--background)',stone='var(--stone)',sky='var(--line)'
+      const warn='color-mix(in srgb,var(--red) 82%,var(--foreground))'
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+width+' '+u*17)
+      const rect=(x,y,w,h,fill)=>add('rect',{x:x*u,y:y*u,width:w*u,height:h*u,fill})
+      const circle=(x,y,R,fill,attrs)=>add('circle',{cx:u*x,cy:u*y,r:R*u,fill,...attrs})
+      const line=(x1,y1,x2,y2,stroke,w=1,dash='none')=>add('line',{x1:x1*u,y1:y1*u,x2:x2*u,y2:y2*u,stroke,'stroke-width':w,'stroke-dasharray':dash})
+      const font=width<480?12:14
+      const text=(x,y,label,fill=ink,anchor='middle')=>add('text',{x:x*u,y:y*u,'text-anchor':anchor,'font-size':font,fill},label)
+      const defs=add('defs',{}),clip=add('clipPath',{id:'pw-inner'},null,defs)
+      add('rect',{x:(1+r)*u,y:(1+r)*u,width:(24-2*r)*u,height:(15-2*r)*u},null,clip)
+      rect(0,0,26,17,stone)
+      rect(1,1,24,15,'var(--shade)')
+      rect(1+r,1+r,24-2*r,15-2*r,'var(--ice)')
+      add('rect',{x:(12-r)*u,y:(5-r)*u,width:(2+2*r)*u,height:(4+2*r)*u,rx:r*u,fill:'var(--shade)','clip-path':'url(#pw-inner)'})
+      let d=''
+      for(let x=2;x<25;x++)d+='M'+x*u+' '+u+'V'+16*u
+      for(let y=2;y<16;y++)d+='M'+u+' '+y*u+'H'+25*u
+      add('path',{d,stroke:'var(--foreground)',opacity:.085,'stroke-width':.8,fill:'none'})
+      rect(12,5,2,4,stone)
+      const route=(y,ok)=>{
+        if(!ok)return
+        const path='M'+4.5*u+' '+6.5*u+' L'+8.2*u+' '+y*u+' H'+17.8*u+' L'+21.5*u+' '+6.5*u
+        add('path',{d:path,fill:'none',stroke:sky,'stroke-width':2,'stroke-dasharray':'5 4','stroke-linejoin':'round'})
+      }
+      route(3,diameter<=80);route(12.5,diameter<=140)
+      for(const [x,name] of [[4.5,'A'],[21.5,'B']]){
+        const s=width<480?10:13
+        add('rect',{x:x*u-s,y:6.5*u-s,width:s*2,height:s*2,rx:4,fill:'var(--primary)'})
+        text(x,6.5,name,'var(--primary-foreground)')
+      }
+      function gap(y1,y2){
+        const y=(y1+y2)/2,cm=(y2-y1)*20,ok=diameter<=cm
+        const stroke=ok?ink:warn
+        circle(13,y,r,ok?'var(--sky)':warn,{'fill-opacity':.13})
+        circle(13,y,1.5,ink,{})
+        circle(13,y,r,'none',{stroke:stroke,'stroke-width':1.9,'stroke-dasharray':'4 3'})
+        if(ok)circle(13,y,.16,bg,{})
+        else{
+          line(12.56,y-.44,13.44,y+.44,bg,2.3)
+          line(12.56,y+.44,13.44,y-.44,bg,2.3)
+        }
+        const x=17.2
+        line(x,y1,x,y2,ink,1.1)
+        for(const v of [y1,y2])line(x-.25,v,x+.25,v,ink,1.4)
+        const tw=font*4.25
+        add('rect',{x:(x+.38)*u,y:y*u-font*.86,width:tw,height:1.72*font,rx:4,fill:bg})
+        text(x+.38+tw/(2*u),y,cm+' cm')
+      }
+      gap(1,5);gap(9,16)
+      const status=cm=>cm>diameter?(cm-diameter)+' cm 남음':cm===diameter?'정확히 맞음':(diameter-cm)+' cm 부족'
+      find('#pw-top').textContent=status(80);find('#pw-bottom').textContent=status(140)
+      find('#pw-extra').textContent=pad+' cm';find('#pw-all').textContent=diameter+' cm'
+      range.setAttribute('aria-valuetext','한쪽 '+pad+' cm, 필요한 전체 폭 '+diameter+' cm')
+      svg.setAttribute('aria-label','필요한 폭 '+diameter+' cm. 윗길 '+status(80)+', 아랫길 '+status(140)+'.')
+    }
+    function restore(state){
+      const v=(state?.modelContent??state)?.sideMarginCm
+      const val=Number.isInteger(v)&&v>=0&&v<=30&&v%5===0?v:0
+      if(range.valueAsNumber!==val)range.value=String(val)
+      draw()
+    }
+    range.addEventListener('input',draw)
+    range.addEventListener('change',()=>{
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{sideMarginCm:range.valueAsNumber},privateContent:null})?.catch(()=>{})
+    })
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(root)
+  })()
+  </script>
+</div>
+</body></html>

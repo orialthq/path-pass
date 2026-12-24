@@ -1,0 +1,112 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>도착 판정 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp18-arrival">
+  <style>
+    #pp18-arrival{display:grid;gap:10px;--a18-route:color-mix(in srgb,var(--viz-series-1) 76%,var(--foreground));--a18-direct:color-mix(in srgb,var(--viz-series-2) 74%,var(--foreground));--a18-edge:color-mix(in srgb,var(--foreground) 22%,var(--background));--a18-soft:color-mix(in srgb,var(--foreground) 5%,var(--background));--a18-past:color-mix(in srgb,var(--foreground) 40%,var(--background))}
+    #pp18-arrival .a18-row,#pp18-arrival .a18-key{display:flex;align-items:center;flex-wrap:wrap;gap:5px 16px}
+    #pp18-arrival .a18-row{justify-content:space-between}
+    #pp18-arrival .a18-key span{display:inline-flex;align-items:center;gap:6px}
+    #pp18-arrival .a18-key i{display:inline-block;flex:none}
+    #pp18-arrival .a18-now{border-radius:50%;width:11px;height:11px;background:var(--a18-direct)}
+    #pp18-arrival .a18-goal{width:10px;height:10px;background:var(--foreground)}
+    #pp18-arrival .a18-path{border-top:4px solid var(--a18-route);width:19px}
+    #pp18-arrival .a18-line{border-top:2px dashed var(--a18-direct);width:19px}
+    #pp18-arrival .a18-view{display:block;width:100%;height:auto}
+    #pp18-arrival .a18-view text{font-family:inherit;dominant-baseline:central;text-anchor:middle;fill:var(--foreground);font-weight:500}
+  </style>
+  <div class="a18-row"><h3>벽을 돌아오는 25 m 복귀길</h3><span class="text-small text-muted">가상 평면도</span></div>
+  <div class="viz-controls" role="group" aria-label="아이폰 추정 위치">
+    <button class="btn" type="button" aria-pressed="true">벽 너머</button>
+    <button class="btn" type="button" aria-pressed="false">벽에 더 가까이</button>
+    <button class="btn" type="button" aria-pressed="false">입구 옆</button>
+    <button class="btn" type="button" aria-pressed="false">입구 앞</button>
+  </div>
+  <div class="a18-key text-small">
+    <span><i class="a18-now" aria-hidden="true"></i>추정 위치</span>
+    <span><i class="a18-goal" aria-hidden="true"></i>목적지</span>
+    <span><i class="a18-path" aria-hidden="true"></i>남은 경로</span>
+    <span><i class="a18-line" aria-hidden="true"></i>직선거리</span>
+  </div>
+  <svg class="a18-view tabular-nums" role="img" aria-label="벽 위쪽 복도에서 출발해 오른쪽으로 돌아 벽 아래 입구까지 가는 경로"></svg>
+  <div class="a18-row tabular-nums" aria-live="polite" aria-atomic="true">
+    <span id="a18-check"></span><strong id="a18-result"></strong>
+    <span class="sr-only" id="a18-note"></span>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp18-arrival'),get=q=>root.querySelector(q)
+    const svg=get('svg'),choices=Array.from(root.querySelectorAll('button'))
+    const cases=[[0,0,0],[0,.4,0],[-.8,1.6,24.4],[0,1.6,24.4]]
+    const ink='var(--foreground)',paper='var(--background)',route='var(--a18-route)',direct='var(--a18-direct)'
+    let idx=0
+    function add(tag,attrs,msg){
+      const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v))
+      if(msg!=null)node.textContent=msg
+      svg.append(node)
+    }
+    function draw(){
+      const [x,z,s]=cases[idx],d=Math.hypot(x,z-1),remaining=25-s,ok=d<=.75&&remaining<=.90
+      const W=Math.round(svg.getBoundingClientRect().width)||360
+      const L=Math.max(51,W*.149),R=W-40,u=(R-L)/8,v=Math.min(56,Math.max(u,35))
+      const T=36,X=a=>L+a*u,Y=a=>T+a*v,B=Y(5),H=B+36,mid=(L+R)/2
+      const font=W<385?12:14
+      const text=(cx,cy,s,size=font,color=ink)=>add('text',{x:cx,y:cy,'font-size':size,style:'fill:'+color},s)
+      const line=(d,stroke,width,dash='none')=>add('path',{d,stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':dash,fill:'none'})
+      choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(idx===i)))
+      const detail='직선거리 '+d.toFixed(2)+'미터, 남은 경로 '+remaining.toFixed(2)+'미터'
+      get('#a18-check').textContent='거리 조건 '+(Number(d<=.75)+Number(remaining<=.90))+'개 충족 / 2개'
+      get('#a18-result').textContent=ok?'출발점 근처예요':'안내 계속'
+      get('#a18-note').textContent=detail
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+W+' '+H)
+      svg.setAttribute('aria-label',choices[idx].textContent+'. '+detail+'. '+get('#a18-result').textContent)
+      const full='M'+L+' '+T+'H'+R+'V'+B+'H'+L+'V'+Y(1)
+      const thick=Math.min(28,v*.66)
+      line(full,'var(--a18-edge)',thick+2)
+      line(full,'var(--a18-soft)',thick)
+      line(full,'var(--a18-past)',2.4,'4 5')
+      line(s===0?full:'M'+L+' '+Y(1.6)+'V'+Y(1),route,5.5)
+      if(s===0){
+        line('M'+(mid-3)+' '+(T-6)+'l7 6 -7 6',route,2.5)
+        line('M'+(R-6)+' '+(Y(2.5)-3)+'l6 7 6 -7',route,2.5)
+        line('M'+(mid+3)+' '+(B-6)+'l-7 6 7 6',route,2.5)
+      }
+      text(mid,12,'8 m')
+      text(mid,H-12,'8 m')
+      text(W-15,Y(2.5),'5 m',12)
+      text(L-24,Y(3),'4 m',12)
+      const wall=Y(.65)
+      text(X(1.02)+16,wall,'벽',12)
+      if(idx===2)line('M'+X(x)+' '+Y(z)+'H'+L,'var(--a18-past)',1.6,'2 3')
+      const directPath='M'+X(x)+' '+Y(z)+'L'+L+' '+Y(1)
+      if(idx!==3)line(directPath,paper,4)
+      line(directPath,direct,2.2,'3 3')
+      line('M6 '+wall+'H'+X(1.02),ink,3.6)
+      add('rect',{x:L-5.6,y:Y(1)-5.6,width:11.2,height:11.2,rx:1,fill:ink,stroke:paper,'stroke-width':1})
+      add('circle',{cx:X(x),cy:Y(z),r:6.4,fill:direct,stroke:paper,'stroke-width':1.6})
+      const my=Y(2.65),gap=Math.min(103,(R-L)*.205)
+      for(const [cx,name,value,limit,c] of [[mid-gap,'직선거리',d,.75,direct],[mid+gap,'남은 경로',remaining,.9,route]]){
+        text(cx,my-25,name,font)
+        text(cx,my,value.toFixed(2)+' m',W<390?16:20,c)
+        text(cx,my+25,value<=limit?'충족':'초과',font)
+      }
+    }
+    function restore(s){
+      const n=s?.modelContent?.arrivalCase
+      idx=Number.isInteger(n)&&n>=0&&n<choices.length?n:0
+      draw()
+    }
+    choices.forEach((b,i)=>b.addEventListener('click',()=>{
+      idx=i
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{arrivalCase:i},privateContent:null})?.catch(()=>{})
+    }))
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    restore(window.exercise?.widgetState)
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(svg)
+  })()
+  </script>
+</div>
+</body></html>

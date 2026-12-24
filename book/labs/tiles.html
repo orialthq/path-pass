@@ -1,0 +1,134 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>지도를 나눠 불러오기 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp28-tiles">
+  <style>
+    #pp28-tiles{display:grid;gap:10px;--tt-now:color-mix(in srgb,var(--viz-series-1) 76%,var(--foreground));--tt-both:color-mix(in srgb,var(--viz-series-2) 78%,var(--foreground));--tt-tint:color-mix(in srgb,var(--viz-series-1) 14%,var(--background));--tt-gold:color-mix(in srgb,var(--viz-series-2) 16%,var(--background));--tt-gray:color-mix(in srgb,var(--foreground) 7%,var(--background));--tt-edge:color-mix(in srgb,var(--foreground) 45%,var(--background));--tt-rule:color-mix(in srgb,var(--foreground) 18%,var(--background))}
+    #pp28-tiles .tt-head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+    #pp28-tiles .tt-plot{display:block;width:100%;height:auto;min-width:0}
+    #pp28-tiles .tt-plot text{font-family:inherit;fill:var(--foreground);dominant-baseline:central}
+    #pp28-tiles .tt-slide{display:grid;gap:3px}
+  </style>
+  <h3>80 m 복도에서 지도 불러오기</h3>
+  <div class="tt-head text-small">
+    <span>가상 복도 B1</span><span>한 타일의 한 변 20 m</span>
+  </div>
+  <svg class="tt-plot tabular-nums" role="img" aria-label="두 팀의 촬영 범위와 네 개의 지도 타일"></svg>
+  <div class="tt-slide">
+    <label class="tt-head" for="tt28-x"><span>입구에서 걸어온 거리</span><strong class="tabular-nums" id="tt28-pos"></strong></label>
+    <input class="form-range" type="range" min="0" max="80" step="1" value="39" id="tt28-x">
+  </div>
+  <div class="tt-head">
+    <label class="form-check form-switch">
+      <input class="form-check-input" id="tt28-full" type="checkbox">
+      <span class="form-check-label">먼 곳도 상세 표시</span>
+    </label>
+    <strong class="tabular-nums" aria-live="polite" aria-atomic="true" id="tt28-state"></strong>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp28-tiles'),q=s=>root.querySelector(s)
+    const svg=q('svg'),position=q('#tt28-x'),full=q('#tt28-full')
+    const ink='var(--foreground)',bg='var(--background)',blue='var(--tt-now)',gold='var(--tt-both)',soft='var(--tt-tint)',amber='var(--tt-gold)',muted='var(--tt-gray)',edge='var(--tt-edge)',rule='var(--tt-rule)'
+    let lastWidth=0
+    function add(tag,attrs){
+      const n=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v))
+      svg.appendChild(n)
+      return n
+    }
+    function line(x,y,u,v,stroke,width=1,dash='none'){
+      add('line',{x1:x,y1:y,x2:u,y2:v,stroke,'stroke-width':width,'stroke-dasharray':dash})
+    }
+    function rect(x,y,w,h,fill,r=0){return add('rect',{x,y,width:w,height:h,fill,rx:r})}
+    function label(x,y,value,sz=12,weight=500,anchor='middle'){
+      add('text',{x,y,'text-anchor':anchor,'font-size':sz,'font-weight':weight}).textContent=value
+    }
+    function draw(){
+      const w=Math.round(svg.getBoundingClientRect().width)||360
+      lastWidth=w
+      const fs=w<420?12:13,left=20,scale=(w-2*left)/80,X=m=>left+m*scale
+      const t=20*scale,top=94,mid=top+t/2,btm=top+t
+      const m=position.valueAsNumber,idx=Math.min(3,Math.floor(m/20)),all=full.checked
+      const detail=[0,1,2,3].map(i=>all||i===idx||(i===idx+1&&20*i-m<=5)||(i===idx-1&&m-20*idx<5))
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+w+' '+(btm+55))
+      rect(X(35),24,X(45)-X(35),top-24,amber,4)
+      label(X(40),11,'공통 촬영 10 m',fs,600)
+      for(const n of [35,45])line(X(n),23,X(n),top-2,gold,1,'3 3')
+      rect(X(0),28,X(45)-X(0),20,soft,4)
+      rect(X(35),53,X(80)-X(35),20,amber,4)
+      line(X(0),47,X(45),47,blue,2)
+      line(X(35),72,X(80),72,gold,2)
+      label(X(17.5),37,'팀 A   0~45 m',fs)
+      label(X(62.5),62,'팀 B   35~80 m',fs)
+      for(let i=0;i<4;i++){
+        const tx=X(i*20),on=detail[i],current=i===idx
+        const fill=current?soft:on?amber:muted
+        const col=current?blue:on?gold:edge
+        rect(tx,top,t,t,bg)
+        const gap=t*.11,pad=t*.055
+        for(const side of [-1,1]){
+          const y=side===-1?top:mid+gap,bh=t*.5-gap
+          const bays=on?(side===1?3:2):1
+          const bx=tx+pad,bw=(t-2*pad)/bays
+          for(let j=0;j<bays;j++){
+            const xx=bx+j*bw
+            rect(xx,y,bw,bh,fill)
+            for(const k of [0,1])line(xx+k*bw,y,xx+k*bw,y+bh,col,1)
+            const back=side===-1?y:y+bh,door=side===-1?y+bh:y
+            line(xx,back,xx+bw,back,col,1.4)
+            if(on){
+              const a=xx+bw*.46,b=xx+bw*.71
+              line(xx,door,a,door,col,1.6)
+              line(b,door,xx+bw,door,col,1.6)
+              line(a,door,a+(b-a)*.4,door+side*(b-a)*.83,col,1)
+              line(xx+.17*bw,back-side*.20*bh,xx+.70*bw,back-side*.20*bh,col,1.1)
+              if(bw>24)line(xx+.17*bw,back-side*.34*bh,xx+.53*bw,back-side*.34*bh,col,1)
+            }else line(xx,door,xx+bw,door,col,1)
+          }
+        }
+        label(tx+t/2,top-10,'T'+(i+1),fs,current?700:500)
+        label(tx+t/2,btm+15,current?'현재':!on?'윤곽':all?'상세':i>idx?'미리 받음':'잠시 유지',fs,current?700:500)
+      }
+      for(let i=0;i<5;i++){
+        const x=X(i*20)
+        line(x,top-2,x,btm+1,edge,1,'3 4')
+        line(x,btm+26,x,btm+31,edge)
+        label(x,btm+42,i*20+' m',12,500)
+      }
+      line(X(0),mid,X(80),mid,blue,2.5)
+      for(const a of [10,30,50,70]){
+        line(X(a)-4,mid-3,X(a)+1,mid,blue,2)
+        line(X(a)-4,mid+3,X(a)+1,mid,blue,2)
+      }
+      add('circle',{cx:X(m),cy:mid,r:8,fill:blue,stroke:bg,'stroke-width':2})
+      add('circle',{cx:X(m),cy:mid,r:2.8,fill:bg})
+      const n=detail.filter(Boolean).length,ids=detail.flatMap((d,i)=>d?['T'+(i+1)]:[]).join(', ')
+      q('#tt28-state').textContent='현재 T'+(idx+1)+' / 상세 '+n+'장'
+      q('#tt28-pos').textContent=m+' m'
+      position.setAttribute('aria-valuetext',m+'미터. 현재 T'+(idx+1)+'. 상세 지도 '+ids)
+      svg.setAttribute('aria-label','팀 A와 B가 35 m부터 45 m까지 함께 촬영. 현 위치 '+m+' m, T'+(idx+1)+'. 상세 지도 '+ids+'.')
+    }
+    function handle(){
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{meters:position.valueAsNumber,allDetailed:full.checked},privateContent:null})?.catch(()=>{})
+    }
+    function restore(s){
+      const obj=s?.modelContent,m=obj?.meters
+      const x=Number.isInteger(m)&&m>=0&&m<=80?m:39
+      if(position.valueAsNumber!==x)position.value=String(x)
+      full.checked=obj?.allDetailed===true
+      draw()
+    }
+    position.addEventListener('input',draw)
+    position.addEventListener('change',handle)
+    full.addEventListener('change',handle)
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(Math.round(svg.getBoundingClientRect().width)!==lastWidth)draw()}).observe(root)
+    else window.addEventListener('resize',draw)
+  })()
+  </script>
+</div>
+</body></html>

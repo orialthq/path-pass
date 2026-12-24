@@ -1,0 +1,210 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A*로 길 찾기 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp10-search">
+  <style>
+    #pp10-search{--pg-line:color-mix(in srgb,var(--foreground) 30%,var(--background));--pg-ink:color-mix(in srgb,var(--viz-series-1) 74%,var(--foreground));--pg-est:color-mix(in srgb,var(--viz-series-2) 72%,var(--foreground));--pg-tint:color-mix(in srgb,var(--viz-series-1) 10%,var(--background));display:grid;gap:10px;font-variant-numeric:tabular-nums}
+    #pp10-search .pg-spread{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;justify-content:space-between}
+    #pp10-search .pg-map{display:block;width:100%;height:auto}
+    #pp10-search .pg-map text{dominant-baseline:central;font-family:inherit;text-anchor:middle;font-weight:500}
+    #pp10-search .pg-key{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px}
+    #pp10-search .pg-key span{display:inline-flex;align-items:center;gap:6px}
+    #pp10-search .pg-key i{display:inline-block;width:16px;border-top:3px solid var(--pg-ink)}
+    #pp10-search .pg-key .pg-estimate{border-top:2px dashed var(--pg-est)}
+    #pp10-search .pg-key .pg-seen{width:10px;height:10px;border:0;border-radius:50%;background:var(--primary)}
+    #pp10-search .pg-key .pg-next{width:10px;height:10px;border:1px solid var(--pg-ink);outline:1px solid var(--pg-ink);outline-offset:2px;margin:0 2px;border-radius:50%}
+    #pp10-search .pg-info{display:grid;gap:8px}
+    #pp10-search .pg-rank{display:grid;grid-template-columns:minmax(50px,1fr) repeat(3,minmax(0,1.3fr));align-items:center;text-align:right;padding:5px 6px;gap:1px 3px}
+    #pp10-search .pg-rank span:first-child{text-align:left}
+    #pp10-search .pg-first{background:var(--pg-tint);border-radius:6px;font-weight:500}
+    #pp10-search .pg-short{grid-template-columns:1fr 1.4fr 1.5fr}
+    #pp10-search .pg-result{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;justify-content:space-between;background:var(--pg-tint);border-radius:7px;padding:11px 10px}
+    #pp10-search .pg-result strong{font-size:1.2em}
+  </style>
+  <div class="pg-spread"><h3>삼성역 A에서 별마당도서관 F까지</h3><span class="text-small text-muted">가상 지도</span></div>
+  <div class="pg-spread">
+    <div class="viz-controls" role="group" aria-label="탐색 알고리즘">
+      <button type="button" class="btn" data-mode="bfs" aria-pressed="false">BFS</button>
+      <button type="button" class="btn" data-mode="dijkstra" aria-pressed="false">다익스트라</button>
+      <button type="button" class="btn" data-mode="astar" aria-pressed="true">A*</button>
+    </div>
+    <span class="text-small text-muted" id="pg-phase"></span>
+  </div>
+  <svg class="pg-map" role="img" aria-label="복도별 길이와 탐색 상태"></svg>
+  <div class="pg-key text-small"></div>
+  <div class="pg-spread">
+    <div class="viz-controls" role="group" aria-label="탐색 진행">
+      <button type="button" class="btn" id="pg-back">이전</button>
+      <button type="button" class="btn btn-primary" id="pg-forward">다음</button>
+      <button type="button" class="btn" id="pg-end">결과 보기</button>
+    </div>
+    <span id="pg-turn"></span>
+  </div>
+  <div class="pg-info" aria-live="polite" aria-atomic="true">
+    <div class="pg-spread"><span id="pg-order"></span><span class="text-small text-muted" id="pg-basis"></span></div>
+    <div id="pg-scores"></div>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp10-search'),get=s=>root.querySelector(s)
+    const svg=get('svg'),modes=Array.from(root.querySelectorAll('button[data-mode]'))
+    const pos={A:[0,0],B:[69,-40],C:[48,28],D:[74,0],E:[126,24],F:[144,0]}
+    const gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])
+    const h=k=>gap(pos[k],pos.F)
+    const roads=[
+      ['A','B',100,-1,[42,-43]],
+      ['A','C',60,1,[29,25]],
+      ['B','D',50,1,[57,-18]],
+      ['C','D',40,-1,[56.7,10]],
+      ['C','E',150,0,[87,62]],
+      ['D','F',80,-1,[109,-19.36]],
+      ['E','F',30,0,[144,18]]
+    ].map(([a,b,dist,sign,label])=>{
+      const p=pos[a],q=pos[b],d=gap(p,q),t=sign*Math.sqrt(Math.max(0,dist*dist-d*d))/(2*d)
+      let via=[]
+      if(sign)via=[[(p[0]+q[0])/2-t*(q[1]-p[1]),(p[1]+q[1])/2+t*(q[0]-p[0])]]
+      if(a==='C'&&b==='E')via=[[48,62],[126,62]]
+      return {a,b,dist,label,line:[p,...via,q]}
+    })
+    function search(kind){
+      const open=new Map(),done=[],frames=[],bfs=kind==='bfs'
+      const score=p=>bfs?p.path.length-1:p.g+(kind==='astar'?h(p.id):0)
+      const queue=()=>{
+        const pending=Array.from(open.values())
+        return bfs?pending:pending.sort((a,b)=>score(a)-score(b)||a.id.localeCompare(b.id))
+      }
+      open.set('A',{id:'A',g:0,path:['A']})
+      while(open.size){
+        const active=queue()[0]
+        open.delete(active.id)
+        done.push(active.id)
+        if(active.id==='F'){
+          frames.push({done:done.slice(),queue:[],focus:active,finished:true})
+          break
+        }
+        for(const edge of roads){
+          if(edge.a!==active.id&&edge.b!==active.id)continue
+          const v=edge.a===active.id?edge.b:edge.a
+          if(done.includes(v))continue
+          const g=active.g+edge.dist,old=open.get(v)
+          if(old&&(bfs||g>=old.g))continue
+          open.set(v,{id:v,g,path:active.path.concat(v)})
+        }
+        const pending=queue()
+        frames.push({done:done.slice(),queue:pending,focus:pending[0],finished:false})
+      }
+      return frames
+    }
+    const runs={bfs:search('bfs'),dijkstra:search('dijkstra'),astar:search('astar')}
+    let mode='astar',step=1
+    const add=(tag,attrs,text)=>{
+      const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))
+      if(text!=null)el.textContent=text
+      svg.append(el);return el
+    }
+    const html=(parent,tag,name,text)=>{
+      const el=document.createElement(tag)
+      if(name)el.className=name
+      if(text!=null)el.textContent=text
+      parent.append(el);return el
+    }
+    function draw(){
+      const run=runs[mode],{done,queue,focus,finished}=run[step]
+      const width=Math.round(svg.getBoundingClientRect().width)||360
+      const unit=Math.min((width-52)/144,3.68),height=109*unit+48
+      const x=p=>width/2+(p[0]-72)*unit,y=p=>24+(p[1]+46.2)*unit
+      const xy=p=>x(p)+','+y(p)
+      const paper='var(--background)',ink='var(--foreground)',blue='var(--pg-ink)',gold='var(--pg-est)'
+      const font=width<425?12:14,rad=width<425?12:15
+      const overlay=mode==='astar'&&focus.id!=='F'
+      const path=focus.path
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+width+' '+height)
+      const used=e=>path.some((a,i)=>i>0&&((a===e.a&&path[i-1]===e.b)||(a===e.b&&path[i-1]===e.a)))
+      for(const road of roads){
+        add('polyline',{points:road.line.map(xy).join(' '),stroke:used(road)?blue:'var(--pg-line)','stroke-width':used(road)?4.6:2.5,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'})
+      }
+      if(overlay){
+        const p=pos[focus.id]
+        add('line',{x1:x(p),y1:y(p),x2:x(pos.F),y2:y(pos.F),stroke:gold,'stroke-width':2.2,'stroke-dasharray':'6 4'})
+      }
+      const label=(p,text,c)=>{
+        const tw=font*(text.length*.56+.65),fh=font*1.48
+        const xx=Math.min(width-tw/2,Math.max(tw/2,x(p)))
+        add('rect',{x:xx-tw/2,y:y(p)-fh/2,width:tw,height:fh,rx:4,fill:paper})
+        add('text',{x:xx,y:y(p),'font-size':font,fill:c},text)
+      }
+      for(const road of roads)label(road.label,road.dist+' m',used(road)?blue:ink)
+      if(overlay){
+        const p=pos[focus.id],mix=focus.id==='C'?.47:.5
+        label([p[0]+(144-p[0])*mix,p[1]*(1-mix)],h(focus.id)+' m',gold)
+      }
+      for(const [id,p] of Object.entries(pos)){
+        const picked=done.includes(id),next=!finished&&id===focus.id
+        if(next)add('circle',{cx:x(p),cy:y(p),r:rad+4.4,fill:paper,stroke:blue,'stroke-width':1.9})
+        add('circle',{cx:x(p),cy:y(p),r:rad,fill:picked?'var(--primary)':next?'var(--pg-tint)':paper,stroke:picked?'var(--primary)':next?blue:ink,'stroke-width':1.5})
+        add('text',{x:x(p),y:y(p),'font-size':font+1,fill:picked?'var(--primary-foreground)':ink},id)
+      }
+      const keys=get('.pg-key')
+      keys.replaceChildren()
+      function legend(type,msg){
+        const el=html(keys,'span')
+        html(el,'i',type).setAttribute('aria-hidden','true');el.append(msg)
+      }
+      legend('pg-seen','확인 완료')
+      if(!finished)legend('pg-next','다음 후보')
+      legend('',finished?'선택한 경로':'후보까지의 경로')
+      if(overlay)legend('pg-estimate','목적지까지 직선')
+      get('#pg-phase').textContent=(step+1)+' / '+run.length+' 단계'
+      get('#pg-turn').textContent=finished?'탐색 완료':'다음 후보 '+focus.id
+      get('#pg-back').disabled=step===0
+      get('#pg-forward').disabled=finished
+      get('#pg-end').disabled=finished
+      modes.forEach(btn=>btn.setAttribute('aria-pressed',String(mode===btn.dataset.mode)))
+      get('#pg-order').textContent='확인 순서  '+done.join(' – ')
+      get('#pg-basis').textContent=finished?'확인한 지점 '+done.length+'개':mode==='bfs'?'먼저 발견한 순서':mode==='astar'?'예상 합계가 작은 순서':'누적 거리가 짧은 순서'
+      const scores=get('#pg-scores')
+      scores.replaceChildren()
+      function row(values,style){
+        const item=html(scores,'div','pg-rank '+(mode==='astar'?'':'pg-short ')+style)
+        for(const t of values)html(item,'span','',t)
+      }
+      if(finished){
+        const strip=html(scores,'div','pg-result')
+        html(strip,'span','','경로  '+focus.path.join(' – '))
+        html(strip,'strong','',focus.g+' m')
+      }else{
+        row(mode==='bfs'?['후보','구간 수','누적 거리']:mode==='dijkstra'?['후보','직전 지점','누적 거리']:['후보','누적 거리','직선거리','예상 합계'],'text-small text-muted')
+        queue.forEach((p,i)=>{
+          const total=p.g+' m'
+          const fields=mode==='bfs'?[p.id,p.path.length-1,total]:mode==='dijkstra'?[p.id,p.path.at(-2),total]:[p.id,total,h(p.id)+' m',(p.g+h(p.id))+' m']
+          row(fields,i?'':'pg-first')
+        })
+      }
+      const which=modes.find(b=>b.dataset.mode===mode).textContent
+      svg.setAttribute('aria-label',which+'. 확인한 순서 '+done.join(', ')+'. '+(finished?'선택 경로 '+path.join(', ')+', '+focus.g+'m':'다음 후보 '+focus.id+', 누적 거리 '+focus.g+'m'+(overlay?', 직선거리 '+h(focus.id)+'m':'')))
+    }
+    function save(){
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{routeMethod:mode,searchStep:step+1},privateContent:null})?.catch(()=>{})
+    }
+    function restore(state){
+      const s=state?.modelContent??state
+      mode=['bfs','dijkstra','astar'].includes(s?.routeMethod)?s.routeMethod:'astar'
+      step=Number.isInteger(s?.searchStep)?Math.min(runs[mode].length-1,Math.max(0,s.searchStep-1)):1
+      draw()
+    }
+    modes.forEach(b=>b.addEventListener('click',()=>{
+      const atEnd=runs[mode][step].finished
+      mode=b.dataset.mode
+      step=atEnd?runs[mode].length-1:Math.min(step,runs[mode].length-1)
+      save()
+    }))
+    get('#pg-back').addEventListener('click',()=>{step=Math.max(0,step-1);save()})
+    get('#pg-forward').addEventListener('click',()=>{step=Math.min(runs[mode].length-1,step+1);save()})
+    get('#pg-end').addEventListener('click',()=>{step=runs[mode].length-1;save()})
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(root)
+  })()
+  </script>
+</div>
+</body></html>

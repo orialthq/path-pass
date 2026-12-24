@@ -1,0 +1,171 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>점 구름 정리 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp-voxel-lesson">
+  <style>
+    #pp-voxel-lesson{--vw:var(--viz-series-1);--vp:var(--viz-series-2);--vn:var(--viz-series-3);--vr:color-mix(in srgb,var(--foreground) 13%,transparent);--vh:color-mix(in srgb,var(--foreground) 63%,transparent)}
+    #pp-voxel-lesson .vx-row{display:flex;align-items:baseline;justify-content:space-between;gap:calc(var(--font-size-base)*.5);flex-wrap:wrap}
+    #pp-voxel-lesson .vx-space{margin-top:calc(var(--font-size-base)*.7)}
+    #pp-voxel-lesson .vx-plot{width:100%;height:auto;display:block;margin-block:calc(var(--font-size-base)*.55)}
+    #pp-voxel-lesson .vx-plot text{fill:var(--foreground);font-family:inherit}
+    #pp-voxel-lesson .vx-labels{display:flex;flex-wrap:wrap;gap:calc(var(--font-size-base)*.95);align-items:center}
+    #pp-voxel-lesson .vx-labels span{display:inline-flex;align-items:center;gap:5px}
+    #pp-voxel-lesson .vx-labels b,#pp-voxel-lesson .vx-row b{font-weight:500}
+    #pp-voxel-lesson .vx-labels i{display:inline-block;width:10px;height:10px;background:var(--vw);border-radius:50%}
+    #pp-voxel-lesson .vx-labels i.vx-post{background:var(--vp);border-radius:1px}
+    #pp-voxel-lesson .vx-labels i.vx-fault{position:relative;background:none;width:13px;height:13px}
+    #pp-voxel-lesson .vx-fault:before,#pp-voxel-lesson .vx-fault:after{content:"";position:absolute;top:5px;left:0;width:13px;height:2px;background:var(--vn);transform:rotate(45deg)}
+    #pp-voxel-lesson .vx-fault:after{transform:rotate(-45deg)}
+  </style>
+  <div class="vx-row"><h3>위에서 본 복도 단면</h3><span class="text-small text-muted">가상 측정 4회</span></div>
+  <div class="viz-controls vx-space" role="group" aria-label="복셀 한 변의 길이">
+    <button type="button" class="btn" data-size="0" aria-pressed="false">원본</button>
+    <button type="button" class="btn" data-size="4" aria-pressed="false">4 cm</button>
+    <button type="button" class="btn" data-size="8" aria-pressed="true">8 cm</button>
+    <button type="button" class="btn" data-size="16" aria-pressed="false">16 cm</button>
+  </div>
+  <div class="vx-row vx-space">
+    <label class="form-check form-switch">
+      <input class="form-check-input" type="checkbox" id="vx-prune">
+      <span class="form-check-label">고립점 제거</span>
+    </label>
+    <span class="text-small text-muted">반경 20 cm 안에 이웃 2개 이상 유지</span>
+  </div>
+  <svg class="vx-plot" role="img" aria-label="두 벽 사이에 폭 12 cm인 기둥이 있는 복도와 고립된 점"></svg>
+  <div class="vx-labels tabular-nums" aria-live="polite" aria-atomic="true">
+    <span><i aria-hidden="true"></i>벽 <b id="vx-wall"></b></span>
+    <span><i class="vx-post" aria-hidden="true"></i>기둥 <b id="vx-pole"></b></span>
+    <span><i class="vx-fault" aria-hidden="true"></i>잡음 <b id="vx-bad"></b></span>
+  </div>
+  <div class="vx-row vx-space tabular-nums text-small">
+    <span id="vx-summary"></span><span id="vx-neighbors"></span>
+  </div>
+  <script>
+    (()=>{
+      const root=document.getElementById('pp-voxel-lesson')
+      const find=s=>root.querySelector(s)
+      const plot=find('.vx-plot'),buttons=Array.from(root.querySelectorAll('button[data-size]')),toggle=find('#vx-prune')
+      const raw=[],radius=20,threshold=2
+      const palette=['var(--vw)','var(--vp)','var(--vn)']
+      let seed=9103
+      function jitter(){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0
+        return (seed/4294967296-.5)*1.16
+      }
+      function sample(x,z,type){
+        raw.push({x:x+jitter(),y:120,z:z+jitter(),type})
+      }
+      function edge(x,z,X,Z,type){
+        const n=Math.ceil(Math.hypot(X-x,Z-z))
+        for(let i=0;i<n;i++)sample(x+(X-x)*i/n,z+(Z-z)*i/n,type)
+      }
+      for(let sweep=0;sweep<4;sweep++){
+        edge(10,10,246,10,0)
+        edge(246,10,246,134,0)
+        edge(246,134,168.7,134,0)
+        edge(87,134,10,134,0)
+        edge(10,134,10,10,0)
+        edge(114,66,126,66,1)
+        edge(126,66,126,78,1)
+        edge(126,78,114,78,1)
+        edge(114,78,114,66,1)
+      }
+      for(const [x,z] of [[44,42],[78,99],[206,50],[158,37],[213,104],[164,91]])raw.push({x,y:120,z,type:2})
+      function voxelize(side){
+        if(!side)return raw
+        const seen=new Set()
+        return raw.filter(p=>{
+          const key=[p.x,p.y,p.z].map(a=>Math.floor(a/side)).join(',')
+          if(seen.has(key))return false
+          seen.add(key)
+          return true
+        })
+      }
+      function neighborCount(p,pts,stop=Infinity){
+        let hits=0
+        for(const q of pts){
+          if(q!==p && (p.x-q.x)**2+(p.y-q.y)**2+(p.z-q.z)**2<=radius*radius){
+            if(++hits>=stop)break
+          }
+        }
+        return hits
+      }
+      const sets=new Map()
+      for(const side of [0,4,8,16]){
+        const base=voxelize(side),origin=base.find(p=>p.type===1)
+        const filtered=base.filter(p=>neighborCount(p,base,threshold)>=threshold)
+        sets.set(side,{base,filtered,origin,n:neighborCount(origin,base)})
+      }
+      let size=8
+      const number=n=>n.toLocaleString('ko-KR')
+      function add(tag,attr,caption){
+        const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+        for(const [k,v] of Object.entries(attr))el.setAttribute(k,String(v))
+        if(caption!=null)el.textContent=caption
+        plot.append(el)
+      }
+      const textAt=(x,y,t,anchor='middle')=>add('text',{x,y,'text-anchor':anchor,'dominant-baseline':'middle'},t)
+      const line=(x1,y1,x2,y2,stroke,w=1,dash='none')=>add('line',{x1,y1,x2,y2,stroke,'stroke-width':w,'stroke-dasharray':dash})
+      function draw(){
+        const {base,filtered,origin,n}=sets.get(size)
+        const prune=toggle.checked,pts=prune?filtered:base
+        buttons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.size===size)))
+        const width=Math.max(1,Math.round(plot.getBoundingClientRect().width)||360)
+        const s=(width-4)/256,ox=2,oz=4,X=x=>ox+x*s,Z=z=>oz+z*s,height=Z(144)+30
+        plot.replaceChildren()
+        plot.setAttribute('viewBox',[0,0,width,height].join(' '))
+        if(size){
+          let grid=''
+          for(let x=0;x<=256;x+=size)grid+='M'+X(x)+' '+oz+'V'+Z(144)
+          for(let z=0;z<=144;z+=size)grid+='M'+ox+' '+Z(z)+'H'+X(256)
+          add('path',{d:grid,stroke:'var(--vr)','stroke-width':.75,fill:'none'})
+          for(const p of pts)if(p.type<2)add('rect',{x:X(Math.floor(p.x/size)*size),y:Z(Math.floor(p.z/size)*size),width:size*s,height:size*s,fill:palette[p.type],opacity:.13})
+        }
+        if(prune){
+          add('circle',{cx:X(origin.x),cy:Z(origin.z),r:radius*s,stroke:'var(--vh)','stroke-dasharray':'4 3',fill:'none'})
+        }
+        const r=!size?Math.max(.8,s*.72):Math.min(4,Math.max(1.7,size*s*.22))
+        const count=[0,0,0],paths=['','']
+        for(const p of pts){
+          const x=X(p.x),z=Z(p.z)
+          count[p.type]++
+          if(p.type===0){
+            paths[0]+='M'+(x-r)+' '+z+'a'+r+' '+r+' 0 1 0 '+(2*r)+' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0Z'
+          }else if(p.type===1){
+            paths[1]+='M'+(x-r)+' '+(z-r)+'h'+(2*r)+'v'+(2*r)+'h'+(-2*r)+'Z'
+          }else{
+            line(x-4,z-4,x+4,z+4,palette[2],2)
+            line(x-4,z+4,x+4,z-4,palette[2],2)
+          }
+        }
+        paths.forEach((d,i)=>{if(d)add('path',{d,fill:palette[i]})})
+        const tipX=X(120),tipY=Z(66)
+        const ly=Z(26)
+        line(tipX,ly+10,tipX,tipY-7,'var(--vh)')
+        textAt(tipX,ly,count[1]?'기둥 12 cm':'기둥 소실')
+        if(!count[1])add('rect',{x:X(114),y:tipY,width:12*s,height:12*s,fill:'none','stroke-dasharray':'3 3',stroke:'var(--vh)'})
+        const baseY=height-12
+        add('path',{d:'M'+X(2)+' '+(baseY-4)+'v5h'+(32*s)+'v-5',stroke:'var(--foreground)',fill:'none','stroke-width':1.4})
+        textAt(X(34)+6,baseY-2,'32 cm','start')
+        textAt(X(254),baseY-2,size?'복셀 한 변 '+size+' cm':'원본 측정점','end')
+        const elements=['#vx-wall','#vx-pole','#vx-bad']
+        elements.forEach((sel,i)=>find(sel).textContent=number(count[i])+'개')
+        find('#vx-summary').textContent='원본 '+number(raw.length)+'개 중 '+number(pts.length)+'개 유지'
+        find('#vx-neighbors').textContent='필터 전 첫 기둥 점의 이웃 '+number(n)+'개'
+        plot.setAttribute('aria-label',(size?'복셀 '+size+'cm':'원본')+', 고립점 제거 '+(prune?'켬':'끔')+'. 벽 '+count[0]+'개, 기둥 '+count[1]+'개, 잡음 '+count[2]+'개가 남았어요.')
+      }
+      function save(){
+        window.exercise?.setWidgetState?.({modelContent:{voxelCm:size,removeOutliers:toggle.checked},privateContent:null})?.catch(()=>{})
+      }
+      function restore(st){
+        const v=st?.modelContent
+        size=sets.has(v?.voxelCm)?v.voxelCm:8
+        toggle.checked=v?.removeOutliers===true
+        draw()
+      }
+      buttons.forEach(b=>b.addEventListener('click',()=>{size=Number(b.dataset.size);draw();save()}))
+      toggle.addEventListener('change',()=>{draw();save()})
+      window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+      restore(window.exercise?.widgetState)
+      if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(root)
+    })()
+  </script>
+</div>
+</body></html>

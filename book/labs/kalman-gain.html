@@ -1,0 +1,114 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>센서 융합과 칼만 필터 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp13-kf">
+  <style>
+    #pp13-kf{display:grid;gap:12px;font-variant-numeric:tabular-nums;--k-walk:color-mix(in srgb,var(--viz-series-1) 74%,var(--foreground));--k-sight:color-mix(in srgb,var(--viz-series-2) 74%,var(--foreground));--k-rules:color-mix(in srgb,var(--foreground) 16%,transparent)}
+    #pp13-kf .kf-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 12px}
+    #pp13-kf .kf-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:8px 24px}
+    #pp13-kf .kf-diagram{display:block;width:100%;height:auto}
+    #pp13-kf .kf-diagram text{font-family:inherit;dominant-baseline:central;font-size:12px;fill:var(--foreground)}
+    #pp13-kf .kf-diagram .kf-row-title{font-size:13px;font-weight:500}
+    #pp13-kf .kf-diagram .kf-main{font-weight:600;font-size:14px}
+    #pp13-kf .kf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:5px 18px;justify-content:space-between}
+  </style>
+  <div class="kf-head"><h3>복도에서 추정한 내 위치</h3><span class="text-small text-muted">가상 측정값</span></div>
+  <div class="kf-controls">
+    <div>
+      <div class="kf-head"><label for="kf-pred">예측 오차의 표준편차</label><b id="kf-sd-p">1.0 m</b></div>
+      <input type="range" class="form-range" id="kf-pred" min="0.2" max="2" step="0.1" value="1">
+    </div>
+    <div>
+      <div class="kf-head"><label for="kf-meas">VIO 오차의 표준편차</label><b id="kf-sd-r">0.5 m</b></div>
+      <input type="range" class="form-range" id="kf-meas" min="0.2" max="2" step="0.1" value="0.5">
+    </div>
+  </div>
+  <div class="kf-head">
+    <label class="form-check form-switch"><input type="checkbox" id="kf-live" class="form-check-input" checked><span class="form-check-label">VIO 관측 사용</span></label>
+    <span class="text-small text-muted">가로선은 양쪽으로 표준편차 1개씩</span>
+  </div>
+  <svg role="img" class="kf-diagram" aria-label="같은 복도 위의 걸음 기반 예측, VIO 관측, 보정 위치"></svg>
+  <div class="kf-foot" aria-live="polite" aria-atomic="true">
+    <span id="kf-gain"></span><span id="kf-moved"></span><strong id="kf-est"></strong>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp13-kf'),get=q=>root.querySelector(q)
+    const svg=get('svg'),pred=get('#kf-pred'),meas=get('#kf-meas'),live=get('#kf-live')
+    const ink='var(--foreground)',paper='var(--background)',walk='var(--k-walk)',sight='var(--k-sight)'
+    function add(tag,attrs,msg){
+      const ob=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))ob.setAttribute(k,String(v))
+      if(msg!==undefined)ob.textContent=msg
+      svg.append(ob)
+    }
+    function draw(){
+      const a=pred.valueAsNumber,b=meas.valueAsNumber,on=live.checked
+      const p=a*a,r=b*b,k=on?p/(p+r):0,mu=12+k*(10-12),sigma=Math.sqrt((1-k)*p)
+      const width=Math.round(svg.getBoundingClientRect().width)||360
+      const X=m=>21+(m-8)/6*(width-42)
+      const label=(x,y,t,anchor='start',cls='')=>add('text',{x,y,'text-anchor':anchor,class:cls},t)
+      const line=(x1,y1,x2,y2,stroke,w=1,dash='none',opacity=1)=>add('line',{x1,y1,x2,y2,stroke,'stroke-width':w,'stroke-dasharray':dash,opacity,'stroke-linecap':'round'})
+      get('#kf-sd-p').textContent=a.toFixed(1)+' m'
+      get('#kf-sd-r').textContent=on?b.toFixed(1)+' m':'미사용'
+      pred.setAttribute('aria-valuetext',a.toFixed(1)+' 미터')
+      meas.setAttribute('aria-valuetext',b.toFixed(1)+' 미터')
+      meas.disabled=!on
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+width+' 238')
+      for(let n=8;n<=14;n++){
+        const x=X(n)
+        for(const y of [42,110,190])line(x,y-12,x,y+12,'var(--k-rules)',.9)
+        label(x,223,n+' m','middle')
+      }
+      line(X(12),43,X(12),190,walk,1.2,'3 4',.42)
+      if(on)line(X(10),110,X(10),190,sight,1.2,'3 4',.5)
+      function mark(y,x,sd,color,kind){
+        const left=X(x-sd),right=X(x+sd),at=X(x)
+        line(X(8),y,X(14),y,'var(--k-rules)')
+        line(left,y,right,y,color,12,'none',.12)
+        line(left,y,right,y,color,1.9)
+        for(const edge of [left,right])line(edge,y-6,edge,y+6,color,1.6)
+        if(kind===0)add('circle',{cx:at,cy:y,r:6.5,fill:color,stroke:paper,'stroke-width':1.5})
+        if(kind===1)add('rect',{x:at-6.2,y:y-6.2,width:12.4,height:12.4,rx:1,fill:color,stroke:paper,'stroke-width':1.5})
+        if(kind===2)add('rect',{x:at-6.5,y:y-6.5,width:13,height:13,rx:1,transform:'rotate(45 '+at+' '+y+')',fill:color,stroke:paper,'stroke-width':1.5})
+      }
+      label(3,13,'걸음으로 예측한 위치','start','kf-row-title')
+      label(width-3,13,'12.00 m','end','kf-row-title')
+      mark(42,12,a,walk,0)
+      label(3,80,'VIO로 관측한 위치','start','kf-row-title')
+      label(width-3,80,on?'10.00 m':'관측 없음','end','kf-row-title')
+      if(on)mark(110,10,b,sight,1)
+      else line(X(8),110,X(14),110,'var(--k-rules)',1.4,'4 4')
+      label(3,147,on?'보정한 위치':'예측을 유지한 위치','start','kf-main')
+      label(width-3,147,'표준편차 '+sigma.toFixed(2)+' m','end')
+      mark(190,mu,sigma,ink,2)
+      if(on&&X(12)-X(mu)>14){
+        line(X(12),170,X(mu),170,ink,1.5)
+        add('path',{d:'M'+(X(mu)+5)+' 166L'+X(mu)+' 170L'+(X(mu)+5)+' 174',stroke:ink,fill:'none','stroke-width':1.5,'stroke-linejoin':'round'})
+      }
+      get('#kf-gain').textContent=on?'VIO 반영 비율 '+Number((100*k).toFixed(1))+'%':'관측 보정 생략'
+      get('#kf-moved').textContent=on?'왼쪽으로 '+(12-mu).toFixed(2)+' m 보정':'예측값 유지'
+      get('#kf-est').textContent='추정 위치 '+mu.toFixed(2)+' m'
+      svg.setAttribute('aria-label','예측 위치 12 m. '+(on?'VIO 관측 10 m. ':'VIO 관측 없음. ')+get('#kf-gain').textContent+'. '+get('#kf-est').textContent+'. 표준편차 '+sigma.toFixed(2)+' m.')
+    }
+    function restore(s){
+      const d=s?.modelContent??s
+      const valid=(n,def)=>Number.isFinite(n)&&n>=.2&&n<=2?Math.round(n*10)/10:def
+      const a=valid(d?.predictionSigma,1),b=valid(d?.vioSigma,.5)
+      if(pred.valueAsNumber!==a)pred.value=String(a)
+      if(meas.valueAsNumber!==b)meas.value=String(b)
+      live.checked=d?.useVio!==false
+      draw()
+    }
+    for(const el of [pred,meas,live]){
+      el.addEventListener('input',draw)
+      el.addEventListener('change',()=>{
+        draw()
+        window.exercise?.setWidgetState?.({modelContent:{predictionSigma:pred.valueAsNumber,vioSigma:meas.valueAsNumber,useVio:live.checked},privateContent:null})?.catch(()=>{})
+      })
+    }
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(root)
+  })()
+  </script>
+</div>
+</body></html>

@@ -1,0 +1,168 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>사람과 고정 구조물 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp22-occlusion">
+  <style>
+    #pp22-occlusion{display:grid;gap:10px;--p22-ink:var(--foreground);--p22-base:var(--background);--p22-surface:color-mix(in srgb,var(--foreground) 6%,var(--background));--p22-line:color-mix(in srgb,var(--foreground) 17%,var(--background));--p22-edge:color-mix(in srgb,var(--foreground) 44%,var(--background));--p22-measured:color-mix(in srgb,var(--viz-series-1) 78%,var(--foreground));--p22-tint:color-mix(in srgb,var(--viz-series-1) 14%,var(--background));--p22-person:color-mix(in srgb,var(--viz-series-2) 77%,var(--foreground));--p22-mask:color-mix(in srgb,var(--viz-series-2) 45%,var(--background))}
+    #pp22-occlusion .p22-figure{display:block;width:100%;height:auto;min-width:0}
+    #pp22-occlusion .p22-figure text{font-family:inherit;dominant-baseline:central;fill:var(--p22-ink)}
+    #pp22-occlusion .p22-result{display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;justify-content:space-between}
+  </style>
+  <h3>가상 복도에서 정면 한 점 측정하기</h3>
+  <div class="viz-controls" role="group" aria-label="촬영과 지도 처리 단계">
+    <button class="btn" type="button" aria-pressed="true">첫 촬영</button>
+    <button class="btn" type="button" aria-pressed="false">사람 제외</button>
+    <button class="btn" type="button" aria-pressed="false">재촬영</button>
+  </div>
+  <svg class="p22-figure tabular-nums" role="img" aria-label="카메라 화면과 정면 한 점의 거리 기록"></svg>
+  <div class="p22-result tabular-nums" aria-atomic="true" aria-live="polite">
+    <span id="p22-sample"></span>
+    <strong id="p22-write"></strong>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp22-occlusion')
+    const el=q=>root.querySelector(q), svg=el('svg'), buttons=Array.from(root.querySelectorAll('button'))
+    const ns='http://www.w3.org/2000/svg'
+    const ink='var(--p22-ink)',bg='var(--p22-base)',surface='var(--p22-surface)',rule='var(--p22-line)',edge='var(--p22-edge)',blue='var(--p22-measured)',tint='var(--p22-tint)',person='var(--p22-person)',mask='var(--p22-mask)'
+    let stage=0
+    function add(tag,attr,host=svg){
+      const n=document.createElementNS(ns,tag)
+      for(const [k,v] of Object.entries(attr))n.setAttribute(k,String(v))
+      host.append(n)
+      return n
+    }
+    function rect(x,y,width,height,fill,rx=0,host=svg){
+      return add('rect',{x,y,width,height,rx,fill},host)
+    }
+    function path(d,stroke,fill='none',sw=1,host=svg){
+      return add('path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'},host)
+    }
+    function label(x,y,value,font=12,weight=500,anchor='middle'){
+      const t=add('text',{x,y,'text-anchor':anchor,'font-size':font,'font-weight':weight})
+      t.textContent=value
+    }
+    function draw(){
+      const w=Math.round(svg.getBoundingClientRect().width)||360
+      const h=Math.round(Math.min(222,150+w*.105)),c=w/2,m=h*.49
+      const second=stage===2, filtered=stage===1, d=second?3:2
+      const size=w<410?12:13
+      svg.replaceChildren()
+      svg.setAttribute('viewBox',[0,0,w,h+127].join(' '))
+      const defs=add('defs',{})
+      const clip=add('clipPath',{id:'p22-scene'},defs)
+      rect(0,0,w,h,bg,10,clip)
+      const hatch=add('pattern',{id:'p22-unknown',patternUnits:'userSpaceOnUse',width:8,height:8},defs)
+      rect(0,0,8,8,surface,0,hatch)
+      path('M-2 2L2 -2 M0 8L8 0 M6 10L10 6',rule,'none',1,hatch)
+      const scene=add('g',{'clip-path':'url(#p22-scene)'})
+      const l=w*.29,r=w-l,top=h*.3,bot=h*.62
+      rect(0,0,w,h,surface,0,scene)
+      rect(l,top,r-l,bot-top,bg,0,scene)
+      path('M0 0L'+l+' '+top+'V'+bot+'L0 '+h+'Z M'+w+' 0L'+r+' '+top+'V'+bot+'L'+w+' '+h+'Z',rule,tint,1,scene)
+      path('M0 '+h+'L'+l+' '+bot+'H'+r+'L'+w+' '+h,edge,'none',1,scene)
+      for(const side of [-1,1]){
+        const x=n=>c+side*w*n
+        const ceil=n=>top*(.50-n)/.29, floor=n=>bot+(h-bot)*(n-.21)/.29
+        for(const n of [.21,.248,.3,.38,.49]){
+          path('M'+x(n)+' '+ceil(n)+'V'+floor(n),edge,'none',1.5,scene)
+        }
+        for(const k of [.16,.82]){
+          path('M'+x(.21)+' '+(top+(bot-top)*k)+'L'+x(.5)+' '+(k*h),rule,'none',1,scene)
+        }
+        for(const n of [.085,.17]){
+          path('M'+x(n)+' '+bot+'L'+x(n*2.42)+' '+h,rule,'none',1,scene)
+        }
+        for(const v of [.05,.16,.24]){
+          const span=.185-.2*v
+          path('M'+x(span)+' '+(v*h)+'h'+(side*w*.047)+'l'+(-side*4)+' 5h'+(-side*w*.046)+'Z',rule,bg,.8,scene)
+        }
+        const doorX=side===-1?c-.185*w:c+.10*w
+        rect(doorX,h*.385,.085*w,h*.235,surface,1,scene)
+        path('M'+doorX+' '+bot+'V'+(h*.385)+'h'+(.085*w)+'V'+bot+' M'+(doorX+.0425*w)+' '+(h*.385)+'V'+bot,edge,'none',1,scene)
+      }
+      for(const v of [.663,.73,.84,.99]){
+        const width=(.21+.29*(v-.62)/.38)*w
+        path('M'+(c-width)+' '+h*v+'H'+(c+width),rule,'none',1,scene)
+      }
+      if(second){
+        const sign=add('g',{transform:'translate('+c+' '+m+') scale('+(h/200)+')'},scene)
+        add('ellipse',{cx:0,cy:47,rx:24,ry:3,fill:rule},sign)
+        rect(-3,14,6,33,edge,0,sign)
+        rect(-16,43,32,5,edge,1,sign)
+        rect(-22,-29,44,48,ink,3,sign)
+        rect(-20,-27,40,44,bg,2,sign)
+        rect(-20,-27,40,15,blue,1,sign)
+        path('M-13 -19H-6 M-9 -22L-6 -19L-9 -16 M1 -20H13 M1 -17H8',bg,'none',1.6,sign)
+        path('M-13 -6H-6 M5 -6H13 M-13 0H-8 M8 0H13 M-13 7H-1 M3 7H12',edge,'none',1.8,sign)
+      }else{
+        const p=add('g',{transform:'translate('+c+' '+m+') scale('+(h/200)+')'},scene)
+        add('ellipse',{cx:0,cy:88,rx:29,ry:4,fill:rule},p)
+        const contour='M-9 -35V-31L-23 -26Q-29 -23 -30 -13L-34 22Q-33 30 -26 27L-20 5L-19 28L-17 79L-20 85Q-20 89 -8 88L-4 83L0 35L5 83L9 88H20Q22 87 17 79L20 29L21 5L27 27Q35 29 34 21L30 -14Q29 -23 23 -26L9 -31V-35Q18 -41 16 -55Q15 -69 0 -69Q-16 -69 -16 -54Q-18 -42 -9 -35Z'
+        path(contour,filtered?person:edge,filtered?mask:rule,filtered?2.4:1.1,p)
+        if(!filtered){
+          path('M-16 -50Q-18 -69 0 -69Q18 -69 16 -49L12 -40Q0 -34 -13 -40Z',ink,ink,1,p)
+          path('M-19 24H20L17 79H5L0 35L-5 79H-17Z',edge,edge,1,p)
+          path('M-9 -31Q0 -26 9 -31L23 -26Q29 -24 30 -14L34 19L26 20L20 3L20 25H-20L-20 4L-25 20L-34 19L-30 -14Q-29 -24 -23 -26Z',edge,surface,1,p)
+          path('M-17 -27L-13 -16 M17 -27L13 -16',ink,'none',3,p)
+          rect(-16,-20,32,40,edge,9,p)
+          rect(-13,3,26,14,rule,5,p)
+          path('M-10 7H10',surface,'none',1,p)
+          path('M-17 80H-5L-8 88H-20Z M17 80H5L8 88H20Z',ink,ink,1,p)
+        }
+      }
+      const mark=filtered?person:ink
+      for(const [stroke,width] of [[bg,4],[mark,1.7]]){
+        add('circle',{cx:c,cy:m,r:7,fill:'none',stroke,'stroke-width':width},scene)
+        path('M'+(c-10)+' '+m+'h5 M'+(c+5)+' '+m+'h5 M'+c+' '+(m-10)+'v5 M'+c+' '+(m+5)+'v5',stroke,'none',width,scene)
+      }
+      add('circle',{cx:c,cy:m,r:2.5,fill:mark,stroke:bg,'stroke-width':1},scene)
+      const tag=second?'안내판':filtered?'사람 마스크':'사람'
+      const tx=c+Math.min(.255*w,123),tw=filtered?88:64
+      path('M'+(c+11)+' '+m+'H'+(tx-tw/2),mark)
+      rect(tx-tw/2,m-13,tw,26,bg,6)
+      label(tx,m,tag,size)
+      const a=19,u=(w-2*a)/4,end=a+u*d,y=h+61
+      label(a,h+24,'정면 거리',size,500,'start')
+      label(end,h+24,filtered?'저장 제외':second?'안내판 표면':'사람 표면',size,600)
+      path('M'+end+' '+(h+35)+'V'+(y-13),filtered?person:ink,'none',1.25)
+      rect(a,y-13,4*u,26,'url(#p22-unknown)',4)
+      rect(a,y-13,d*u,26,tint,3)
+      path('M'+a+' '+(y+13)+'H'+end,blue,'none',2)
+      label(a+d*u/2,y,'빈 공간',size)
+      label((end+a+4*u)/2,y,'미확인',size)
+      if(filtered){
+        path('M'+(end-5)+' '+(y-5)+'l10 10 M'+(end-5)+' '+(y+5)+'l10 -10',person,'none',3)
+      }else{
+        rect(end-3,y-13,6,26,second?blue:person,2)
+      }
+      for(let i=0;i<=4;i++){
+        const x=a+u*i
+        path('M'+x+' '+(y+17)+'v4',edge)
+        label(x,y+34,i+' m',size,i===d?650:400)
+      }
+      label(a,y+54,'아이폰',12)
+      const record=['사람 점 저장','사람 점 제외','안내판 점 저장'][stage]
+      el('#p22-sample').textContent='측정 깊이 '+d+' m'
+      el('#p22-write').textContent=record
+      svg.setAttribute('aria-label',buttons[stage].textContent+'. 정면 '+d+' m에서 '+record+'. 그 너머는 미확인.')
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)))
+    }
+    function restore(s){
+      const i=s?.modelContent?.stage
+      stage=[0,1,2].includes(i)?i:0
+      draw()
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      stage=i
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{stage,view:b.textContent},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(root)
+    else window.addEventListener('resize',draw)
+  })()
+  </script>
+</div>
+</body></html>

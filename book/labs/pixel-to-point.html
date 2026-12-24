@@ -1,0 +1,120 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>픽셀을 3D 점으로 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp-pixel-xyz">
+  <style>
+    #pp-pixel-xyz{container-type:inline-size;--pp-a:var(--viz-series-1);--pp-b:var(--viz-series-2);--pp-rule:color-mix(in srgb,var(--foreground) 20%,transparent);--pp-bold:color-mix(in srgb,var(--foreground) 60%,transparent)}
+    #pp-pixel-xyz .pp-views{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:calc(var(--font-size-base)*1.5)}
+    #pp-pixel-xyz .pp-drawing{width:100%;height:auto;display:block}
+    #pp-pixel-xyz .pp-drawing text{fill:var(--foreground);font-family:inherit}
+    #pp-pixel-xyz .pp-height{margin-block:calc(var(--font-size-base)*.7) calc(var(--font-size-base)*.35)}
+    #pp-pixel-xyz .pp-legend{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:calc(var(--font-size-base)*.25)}
+    #pp-pixel-xyz .pp-number{font-weight:500}
+    @container (max-width:590px){#pp-pixel-xyz .pp-views{grid-template-columns:100%;gap:calc(var(--font-size-base)*.65)}}
+  </style>
+  <div class="pp-views">
+    <div>
+      <div class="pp-legend"><h3>깊이 지도에서 본 두 칸</h3><span class="text-small text-muted">세로 위치 v = 100</span></div>
+      <svg class="pp-drawing" id="pp-pixels" role="img" aria-label="같은 행에서 A는 가로 150, B는 가로 200이며 50픽셀 차이입니다."></svg>
+      <div class="pp-height">
+        <label class="form-label" for="pp-both-depth">두 칸의 깊이 <output class="tabular-nums pp-number" id="pp-depth-value" for="pp-both-depth">3 m</output></label>
+        <input class="form-range" id="pp-both-depth" min="1" max="4" step="0.5" type="range" value="3">
+      </div>
+    </div>
+    <div>
+      <div class="pp-legend"><h3>위에서 본 공간</h3><span class="text-small text-muted">가상 카메라</span></div>
+      <svg class="pp-drawing" id="pp-overhead" role="img" aria-label="카메라에서 두 픽셀 방향으로 뻗은 선과 벽이 만나는 두 점"></svg>
+      <div class="pp-legend tabular-nums" aria-live="polite" aria-atomic="true"><span>벽 위의 A와 B 사이</span><span class="pp-number" id="pp-width-value">60 cm</span></div>
+    </div>
+  </div>
+  <script>
+    (()=>{
+      const root=document.getElementById('pp-pixel-xyz')
+      const el=s=>root.querySelector(s)
+      const pixels=el('#pp-pixels'), view=el('#pp-overhead'), input=el('#pp-both-depth')
+      const A='var(--pp-a)', B='var(--pp-b)', fg='var(--foreground)', bg='var(--background)', rule='var(--pp-rule)', shade='var(--pp-bold)'
+      const add=(p,t,attrs={},s='')=>{
+        const n=document.createElementNS('http://www.w3.org/2000/svg',t)
+        for(const [k,v] of Object.entries(attrs)) n.setAttribute(k,String(v))
+        if(s)n.textContent=s
+        p.append(n)
+      }
+      const line=(p,x1,y1,x2,y2,stroke,sw=1,dash='none')=>add(p,'line',{x1,y1,x2,y2,stroke,'stroke-width':sw,'stroke-dasharray':dash})
+      const label=(p,x,y,str,anchor='middle')=>add(p,'text',{x,y,'text-anchor':anchor,'dominant-baseline':'middle'},str)
+      function dot(p,x,y,kind){
+        if(kind==='A')add(p,'circle',{cx:x,cy:y,r:4.6,fill:A})
+        else add(p,'rect',{x:x-4.5,y:y-4.5,width:9,height:9,rx:1.2,fill:B})
+      }
+      function pixelStrip(){
+        const w=pixels.getBoundingClientRect().width||330
+        pixels.setAttribute('viewBox',[0,0,w,122].join(' '))
+        pixels.replaceChildren()
+        const left=9,s=(w-left*2)/300,x=u=>left+u*s
+        add(pixels,'rect',{x:left,y:47,width:300*s,height:42,fill:'var(--muted)'})
+        for(let u=0;u<=300;u+=10){
+          if(u%50===0)line(pixels,x(u),47,x(u),89,rule)
+          line(pixels,x(u),89,x(u),u%50===0?97:92,shade)
+          if(u%50===0 && u>0 && u<300)label(pixels,x(u),109,String(u))
+        }
+        line(pixels,x(150),31,x(200),31,fg,1.3)
+        label(pixels,x(175),14,'50 px')
+        for(const [u,k,col] of [[150,'A',A],[200,'B',B]]){
+          line(pixels,x(u),26,x(u),38,fg,1.2)
+          line(pixels,x(u),38,x(u),60,col,1.2,'3 3')
+          dot(pixels,x(u),68,k)
+          label(pixels,x(u)+(u===150?-14:14),68,k)
+        }
+      }
+      function diagram(){
+        const d=Number(input.value),slope=(200-150)/250,offset=d*slope,cm=Math.round(offset*100)
+        const w=view.getBoundingClientRect().width||330,s=Math.min(70,(w-102)/3.55)
+        const left=w*.43,cy=38+4*s,top=cy-d*s,b=left+s*offset,last=left+4*s*slope
+        const xMin=left-1.03*s,xMax=left+1.58*s
+        view.setAttribute('viewBox',[0,0,w,cy+38].join(' '))
+        view.setAttribute('aria-label','정면으로 '+d+' m 앞에 있는 벽에서 B는 A보다 오른쪽으로 '+cm+' cm 떨어져 있습니다.')
+        view.replaceChildren()
+        for(let j=1;j<=4;j++){
+          const y=cy-j*s
+          line(view,xMin,y,xMax,y,rule)
+          if(Math.abs(j-d)>.01)label(view,xMin-7,y,j+' m','end')
+        }
+        line(view,left,cy,left,38,rule,1.5,'4 4')
+        line(view,left,cy,last,38,rule,1.5,'4 4')
+        add(view,'polygon',{points:[[left,cy],[left,top],[b,top]].map(t=>t.join(',')).join(' '),fill:'color-mix(in srgb,var(--pp-b) 10%,transparent)'})
+        add(view,'rect',{x:xMin,y:top-8,width:xMax-xMin,height:8,fill:'color-mix(in srgb,var(--foreground) 12%,var(--background))'})
+        line(view,xMin,top,xMax,top,shade,1.4)
+        label(view,xMin-7,top,d+' m','end')
+        label(view,xMax-2,top-17,'벽','end')
+        line(view,left,cy,left,top,A,2.3)
+        line(view,left,cy,b,top,B,2.3)
+        line(view,left,top,b,top,fg,2.2)
+        dot(view,left,top,'A')
+        dot(view,b,top,'B')
+        label(view,left-13,top+11,'A')
+        label(view,b+13,top+11,'B')
+        line(view,left,top-13,b,top-13,fg,1.2)
+        line(view,left,top-18,left,top-6,fg,1.2)
+        line(view,b,top-18,b,top-6,fg,1.2)
+        label(view,(b+left)/2,top-29,cm+' cm')
+        add(view,'rect',{x:left-17,y:cy,width:34,height:9,rx:3,fill:fg})
+        add(view,'circle',{cx:left,cy:cy+3,r:1.9,fill:bg})
+        label(view,left,cy+24,'카메라')
+        el('#pp-depth-value').textContent=d+' m'
+        el('#pp-width-value').textContent=cm+' cm'
+        input.setAttribute('aria-valuetext',d+' m')
+      }
+      function restore(v){
+        const raw=v?.modelContent?.depthMeters
+        const d=Number.isFinite(raw)&&raw>=1&&raw<=4&&Number.isInteger(raw*2)?raw:3
+        if(input.valueAsNumber!==d)input.value=String(d)
+        diagram()
+      }
+      input.addEventListener('input',diagram)
+      input.addEventListener('change',()=>{
+        window.exercise?.setWidgetState?.({modelContent:{depthMeters:input.valueAsNumber},privateContent:null})?.catch(()=>{})
+      })
+      window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+      pixelStrip()
+      restore(window.exercise?.widgetState)
+      if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{pixelStrip();diagram()}).observe(root)
+    })()
+  </script>
+</div>
+</body></html>

@@ -1,0 +1,143 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>지도와 위치 맞추기 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp15-corridor-match">
+  <style>
+    #pp15-corridor-match{display:grid;gap:10px;--pm-route:color-mix(in srgb,var(--viz-series-1) 79%,var(--foreground));--pm-fix:color-mix(in srgb,var(--viz-series-2) 79%,var(--foreground));--pm-wall:color-mix(in srgb,var(--foreground) 9%,var(--background));--pm-edge:color-mix(in srgb,var(--foreground) 36%,var(--background));--pm-guide:color-mix(in srgb,var(--foreground) 59%,var(--background))}
+    #pp15-corridor-match .pm-top,#pp15-corridor-match .pm-key,#pp15-corridor-match .pm-readout{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 18px}
+    #pp15-corridor-match .pm-map{width:100%;height:auto;display:block}
+    #pp15-corridor-match .pm-map text{fill:var(--foreground);font-family:inherit;dominant-baseline:central;text-anchor:middle;font-weight:500}
+    #pp15-corridor-match .pm-key span{display:inline-flex;align-items:center;gap:7px}
+    #pp15-corridor-match .pm-key i{display:inline-block}
+    #pp15-corridor-match .pm-est{width:10px;height:10px;background:var(--pm-fix);transform:rotate(45deg);margin:0 2px}
+    #pp15-corridor-match .pm-matched{width:13px;height:13px;border-radius:50%;background:var(--pm-route)}
+    #pp15-corridor-match .pm-open{width:11px;height:11px;border-radius:50%;border:1.6px solid var(--pm-guide);background:var(--background)}
+    #pp15-corridor-match .pm-readout{justify-content:space-between}
+  </style>
+  <div class="pm-top"><h3>같은 좌표, 다른 이동 기록</h3><span class="text-small text-muted">가상 복귀 경로 14 m</span></div>
+  <div class="viz-controls" role="group" aria-label="매칭에 사용할 기록">
+    <button type="button" class="btn" aria-pressed="true">거리만 비교</button>
+    <button type="button" class="btn" aria-pressed="false">2 m 직진</button>
+    <button type="button" class="btn" aria-pressed="false">12 m 돌아가기</button>
+  </div>
+  <div class="pm-key text-small">
+    <span><i aria-hidden="true" class="pm-est"></i>마지막 추정 위치</span>
+    <span><i aria-hidden="true" class="pm-open"></i>다른 후보</span>
+    <span><i aria-hidden="true" class="pm-matched"></i>매칭 위치</span>
+  </div>
+  <svg role="img" class="pm-map tabular-nums" aria-label="오른쪽 끝에서 연결되는 두 복도의 위치 후보"></svg>
+  <div class="pm-readout tabular-nums" aria-live="polite" aria-atomic="true">
+    <strong data-pm="match"></strong>
+    <span data-pm="travel"></span>
+    <span data-pm="rest"></span>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp15-corridor-match')
+    const svg=root.querySelector('.pm-map'),controls=Array.from(root.querySelectorAll('button'))
+    const ink='var(--foreground)',paper='var(--background)',route='var(--pm-route)',fix='var(--pm-fix)',edge='var(--pm-edge)',guide='var(--pm-guide)'
+    const legs=[[0,0,1,0,0,6],[6,0,0,1,6,8],[6,2,-1,0,8,14]]
+    const endFix=[2,1.4]
+    let stage=0
+    function project([x,y],[a,b,dx,dy,s,t]){
+      const d=Math.min(t-s,Math.max(0,(x-a)*dx+(y-b)*dy))
+      const px=a+dx*d,py=b+dy*d
+      return {x:px,y:py,s:s+d,dist:Math.hypot(px-x,py-y)}
+    }
+    function replay(mode){
+      if(mode===0)return {points:[],pick:legs.map(leg=>project(endFix,leg)).sort((a,b)=>a.dist-b.dist)[0]}
+      const points=[[0,0]]
+      let pick=project(points[0],legs[0])
+      for(let i=1;i<=(mode===1?20:120);i++){
+        const s=i/10
+        const p=mode===1?[s,s*.7]:s<=6?[s,0]:s<=8?[6,s-6]:[14-s,2-.15*(s-8)]
+        const last=points[points.length-1],step=Math.hypot(p[0]-last[0],p[1]-last[1])
+        const reach=Math.max(.8,1.65*step+.3)
+        let best=Infinity,selected=pick
+        for(const leg of legs){
+          const foot=project(p,leg),ds=foot.s-pick.s
+          if(Math.abs(ds)>reach)continue
+          const score=foot.dist**2+(.12*(ds-step))**2
+          if(score<best){best=score;selected=foot}
+        }
+        pick=selected
+        points.push(p)
+      }
+      return {points,pick}
+    }
+    function add(tag,attrs,content){
+      const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [key,val] of Object.entries(attrs))node.setAttribute(key,String(val))
+      if(content!=null)node.textContent=content
+      svg.append(node)
+    }
+    function draw(){
+      const w=Math.round(svg.getBoundingClientRect().width)||360,u=(w-74)/7.15
+      const x0=40+.55*u,top=27+.55*u,H=54+3.1*u
+      const X=x=>x0+u*x,Y=y=>top+u*y
+      const fs=w<380?12:14, h=.55*u, a=X(2), b=X(6), raw=Y(endFix[1])
+      const {points,pick}=replay(stage), matched=pick.y===0?'A':'B'
+      const line=(d,c,width=1.3,dash='none')=>add('path',{d,fill:'none',stroke:c,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':dash})
+      const label=(x,y,v,size=fs)=>add('text',{x,y,'font-size':size},v)
+      const dot=(cx,cy,r,fill,stroke='none',sw=0)=>add('circle',{cx,cy,r,fill,stroke,'stroke-width':sw})
+      const arrow=(cx,cy,degrees)=>add('path',{d:'M-5 -5L0 0L-5 5',transform:'translate('+cx+' '+cy+') rotate('+degrees+')',fill:'none',stroke:route,'stroke-width':2.6,'stroke-linecap':'round','stroke-linejoin':'round'})
+      controls.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===stage)))
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+w+' '+H)
+      svg.setAttribute('aria-label',controls[stage].textContent+'일 때 '+matched+' 복도에 매칭. 추정 위치에서 A까지 1.4미터, B까지 0.6미터. A의 출발점에서 A 후보까지는 2미터, B 후보까지는 연결 통로를 거쳐 12미터.')
+      const left=28
+      add('rect',{x:left,y:top+h,width:b-h-left,height:2*u-2*h,fill:'var(--pm-wall)'})
+      line('M'+left+' '+(top-h)+'H'+(b+h)+'V'+(Y(2)+h)+'H'+left,edge,1.5)
+      line('M'+left+' '+(top+h)+'H'+(b-h)+'V'+(Y(2)-h)+'H'+left,edge,1.5)
+      line('M'+x0+' '+top+'H'+b+'V'+Y(2)+'H'+x0,edge,2.1,'5 5')
+      label(12,top,'A',15)
+      label(12,Y(2),'B',15)
+      label(x0,12,'출발')
+      label(x0,H-12,'도착')
+      label(X(4.38),Y(1),'벽',fs)
+      if(stage!==1){
+        label(X(3.55),12,'6 m')
+        label(w-17,Y(1),'2 m',12)
+        label(X(4),H-12,'4 m')
+      }else label(X(1.32),12,'2 m')
+      if(stage){
+        const track='M'+x0+' '+top+(matched==='A'?'H'+a:'H'+b+'V'+Y(2)+'H'+a)
+        line(track,route,4)
+        arrow(X(stage===1?1.14:3.9),top,0)
+        if(stage===2){arrow(b,Y(1.13),90);arrow(X(4),Y(2),180)}
+        for(let i=5;i<points.length-1;i+=5){
+          const [x,y]=points[i]
+          dot(X(x),Y(y),2.25,fix,paper,.7)
+        }
+      }
+      add('rect',{x:x0-4.6,y:top-4.6,width:9.2,height:9.2,rx:1,fill:ink})
+      add('rect',{x:x0-4.6,y:Y(2)-4.6,width:9.2,height:9.2,rx:1,fill:paper,stroke:ink,'stroke-width':1.6})
+      line('M'+a+' '+top+'V'+Y(2),guide,1.3,'3 3')
+      label(a+25,Y(.78),'1.4 m',fs)
+      label(a-26,Y(1.74),'0.6 m',fs)
+      for(const y of [0,2]){
+        const selected=pick.y===y
+        dot(a,Y(y),selected?7.6:5.6,selected?route:paper,selected?paper:guide,selected?1.6:1.8)
+      }
+      add('path',{d:'M'+a+' '+(raw-7.2)+'l7.2 7.2 -7.2 7.2 -7.2 -7.2Z',fill:fix,stroke:paper,'stroke-width':1.1})
+      root.querySelector('[data-pm=match]').textContent=matched+' 복도 선택'
+      root.querySelector('[data-pm=travel]').textContent='경로상 진행 '+pick.s+' m'
+      root.querySelector('[data-pm=rest]').textContent='남은 거리 '+(14-pick.s)+' m'
+    }
+    function restore(s){
+      const mode=s?.modelContent?.matchMode
+      stage=Number.isInteger(mode)&&mode>=0&&mode<controls.length?mode:0
+      draw()
+    }
+    controls.forEach((button,i)=>button.addEventListener('click',()=>{
+      stage=i
+      draw()
+      window.exercise?.setWidgetState?.({modelContent:{matchMode:i},privateContent:null})?.catch(()=>{})
+    }))
+    window.addEventListener('pp:restore',e=>{
+      const g=e.detail?.globals
+      if(g&&'widgetState' in g)restore(g.widgetState)
+    })
+    restore(window.exercise?.widgetState)
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(svg)
+  })()
+  </script>
+</div>
+</body></html>

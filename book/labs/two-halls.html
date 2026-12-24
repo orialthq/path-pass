@@ -1,0 +1,106 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>지도에서 내 위치 찾기 실습</title><link rel="stylesheet" href="../lab.css"><script src="../lab.js"></script><body><div id="pp11-halls">
+  <style>
+    #pp11-halls{display:grid;gap:11px;--p11-ink:var(--foreground);--p11-walk:color-mix(in srgb,var(--viz-series-1) 76%,var(--foreground));--p11-mark:color-mix(in srgb,var(--viz-series-2) 72%,var(--foreground));--p11-zone:color-mix(in srgb,var(--foreground) 5%,var(--background));--p11-edge:color-mix(in srgb,var(--foreground) 22%,var(--background))}
+    #pp11-halls .pc-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px}
+    #pp11-halls .pc-figure{display:block;width:100%;height:auto}
+    #pp11-halls .pc-figure text{font-family:inherit;dominant-baseline:central;text-anchor:middle;font-weight:500}
+    #pp11-halls .pc-detail{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px}
+  </style>
+  <div class="pc-head"><h3>같은 움직임이 가능한 두 복도</h3><span class="text-small text-muted">가상 지도 한 칸 1 m</span></div>
+  <div class="viz-controls" role="group" aria-label="아이폰으로 이동한 과정">
+    <button type="button" class="btn" aria-pressed="false">출발</button>
+    <button type="button" class="btn" aria-pressed="false">4 m 직진</button>
+    <button type="button" class="btn" aria-pressed="true">우회전 후 2 m</button>
+    <button type="button" class="btn" aria-pressed="false">표지 확인</button>
+  </div>
+  <svg class="pc-figure" role="img" aria-label="동일한 이동을 두 복도에 적용한 결과"></svg>
+  <div class="pc-detail tabular-nums" aria-live="polite" aria-atomic="true"><span id="pc-view"></span><strong id="pc-hint"></strong></div>
+  <script>
+  (()=>{
+    const root=document.getElementById('pp11-halls')
+    const find=q=>root.querySelector(q),svg=find('svg'),choices=Array.from(root.querySelectorAll('button'))
+    const cases=[
+      {name:'A',start:[2,2],angle:0,mark:'A12'},
+      {name:'B',start:[11,6],angle:-90,mark:'B17'}
+    ]
+    const observed='B17'
+    let step=2
+    function add(tag,attrs,text,parent=svg){
+      const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))
+      if(text!=null)el.textContent=text
+      parent.append(el);return el
+    }
+    function draw(){
+      const width=Math.round(svg.getBoundingClientRect().width)||360
+      const pitch=width/18,top=29,h=top+8*pitch+4,font=width<420?12:14
+      const fg='var(--foreground)',bg='var(--background)',blue='var(--p11-walk)',orange='var(--p11-mark)'
+      const xy=([x,y])=>[x*pitch,y*pitch+top]
+      svg.replaceChildren()
+      svg.setAttribute('viewBox','0 0 '+width+' '+h)
+      const defs=add('defs',{})
+      const pattern=add('pattern',{id:'p11-tiles',patternUnits:'userSpaceOnUse',y:top,width:pitch,height:pitch},null,defs)
+      add('path',{d:'M0 '+pitch+'V0H'+pitch,stroke:'var(--foreground)','stroke-opacity':.13,fill:'none','stroke-width':1},null,pattern)
+      const label=(x,y,t,c=fg,par=svg)=>add('text',{x,y,'font-size':font,fill:c},t,par)
+      for(const [idx,c] of cases.entries()){
+        const rejected=step===3&&c.mark!==observed
+        const ok=step===3&&!rejected
+        const title='복도 '+c.name+(rejected?'   제외':ok?'   표지 일치':'')
+        label((idx+.5)*width/2,13,title,ok?blue:fg)
+        const g=add('g',{opacity:rejected?.45:1})
+        const angle=c.angle*Math.PI/180
+        const at=(front,right)=>xy([c.start[0]+front*Math.cos(angle)-right*Math.sin(angle),c.start[1]+front*Math.sin(angle)+right*Math.cos(angle)])
+        const pts=[at(0,0),at(4,0),at(4,2)]
+        const shape=[at(-.65,0),at(4,0),at(4,5)]
+        const strip=(points,stroke,sw,cap='butt')=>add('polyline',{points:points.map(a=>a.join(',')).join(' '),fill:'none',stroke,'stroke-width':sw,'stroke-linecap':cap,'stroke-linejoin':'miter'},null,g)
+        const bounds={x:idx*width/2+2,y:top,width:width/2-4,height:8*pitch,rx:8}
+        add('rect',{...bounds,fill:'var(--p11-zone)'},null,g)
+        strip(shape,'var(--p11-edge)',2*pitch+2.5)
+        strip(shape,bg,2*pitch)
+        add('rect',{...bounds,fill:'url(#p11-tiles)'},null,g)
+        const i=Math.min(step,2),[px,py]=pts[i],yaw=c.angle+(i===2?90:0)
+        if(i){
+          strip(pts.slice(0,i+1),blue,width<430?3:4,'round')
+          add('circle',{cx:pts[0][0],cy:pts[0][1],r:5,fill:bg,stroke:blue,'stroke-width':2},null,g)
+        }
+        const size=Math.min(14,Math.max(10,pitch*.44))
+        const field=add('g',{transform:'translate('+px+' '+py+') rotate('+yaw+')'},null,g)
+        if(i===2){
+          const depth=pitch*3
+          add('path',{d:'M0 0L'+depth+' '+(-pitch*.87)+'V'+pitch*.87+'Z',fill:ok?orange:blue,'fill-opacity':ok?.2:.08},null,field)
+          if(ok)add('line',{x1:0,y1:0,x2:depth,y2:0,stroke:orange,'stroke-width':1.8,'stroke-dasharray':'4 4'},null,field)
+        }
+        add('path',{d:'M'+size+' 0L'+(-size*.8)+' '+(-size*.72)+'L'+(-size*.45)+' 0L'+(-size*.8)+' '+size*.72+'Z',fill:blue,stroke:bg,'stroke-width':1.4,'stroke-linejoin':'round'},null,field)
+        const [sx,sy]=at(4,5),ww=font*3.25,hh=font*1.7
+        add('rect',{x:sx-ww/2,y:sy-hh/2,width:ww,height:hh,rx:4,fill:ok?'var(--primary)':bg,stroke:ok?'var(--primary)':orange,'stroke-width':1.4},null,g)
+        label(sx,sy,c.mark,ok?'var(--primary-foreground)':fg,g)
+        if(i){
+          const [fx,fy]=at(2,0)
+          label(fx+(idx?-pitch*1.24:0),fy+(idx?0:pitch*1.6),'4 m',fg,g)
+        }
+        if(i===2){
+          const [tx,ty]=at(4,1.2)
+          label(tx+(idx?0:pitch*1.64),ty+(idx?pitch*1.62:0),'2 m',fg,g)
+        }
+      }
+      choices.forEach((b,n)=>b.setAttribute('aria-pressed',String(step===n)))
+      const info=['VIO 이동 전','VIO 앞으로 4 m','VIO 앞으로 4 m, 오른쪽 2 m','카메라에서 읽은 표지  B17'][step]
+      const hint=step===3?'일치하는 후보  B':'가능한 후보  A, B'
+      find('#pc-view').textContent=info;find('#pc-hint').textContent=hint
+      svg.setAttribute('aria-label',info+'. '+hint+'. 복도 A는 지도 오른쪽으로, 복도 B는 위쪽으로 출발해요. '+(step>=2?'회전 후 A는 아래쪽, B는 오른쪽을 향해요.':''))
+    }
+    function restore(state){
+      const v=(state?.modelContent??state)?.hallStep
+      step=[0,1,2,3].includes(v)?v:2;draw()
+    }
+    choices.forEach((b,i)=>b.addEventListener('click',()=>{
+      step=i;draw()
+      window.exercise?.setWidgetState?.({modelContent:{hallStep:step},privateContent:null})?.catch(()=>{})
+    }))
+    restore(window.exercise?.widgetState)
+    window.addEventListener('pp:restore',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)})
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(root)
+  })()
+  </script>
+</div>
+</body></html>
