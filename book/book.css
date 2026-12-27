@@ -21,6 +21,9 @@ svg.ico{width:1.32em;height:1.32em;flex:none;stroke:currentColor;fill:none;strok
 .tool .ico{width:20px;height:20px}.aa{font-size:1.13rem;font-weight:600;letter-spacing:-.035em}.divider{border-left:1px solid var(--line);height:21px}
 kbd{font:500 .775rem var(--sans);color:var(--quiet);border-radius:5px;border:1px solid var(--line);padding:2px 5px;margin-left:1px}
 #hamb,#close-rail{display:none}
+.field-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 12px;border-radius:9px;color:var(--accent);background:var(--active);font-size:.9rem;font-weight:660;letter-spacing:-.025em;white-space:nowrap}
+.field-link svg{width:18px;height:18px}
+.field-link:hover{background:color-mix(in srgb,var(--active) 90%,var(--accent))}
 #rail{display:flex;flex-direction:column;width:var(--side);position:fixed;top:var(--bar);bottom:0;left:0;z-index:6;border-right:1px solid var(--line);background:var(--rail)}
 .railhead{padding:28px 25px 22px}.hflex,.railtail,.footinner,.bar,.chapter-head,.labcap,.notehead{justify-content:space-between}
 .hflex strong{font-size:.965rem;letter-spacing:-.03em}.hflex #percent{font-size:.87rem;color:var(--quiet);font-variant-numeric:tabular-nums}
@@ -83,4 +86,14 @@ body:has(dialog[open]),body.menu{overflow:hidden}
 @media(max-width:930px){:root{--bar:62px;--side:0px;--sheet:765px}#top{padding:0 18px}#hamb,#close-rail{display:inline-flex}#rail{top:0;z-index:21;width:min(328px,91vw);transform:translateX(-103%);visibility:hidden}body.menu #rail{transform:none;visibility:visible}#close-rail{margin-left:12px}#percent{margin-left:auto}#toc{padding-inline:14px}.word{gap:10px}.edition,kbd{display:none}#main{padding-top:calc(var(--bar) + 28px)}.railhead{padding-top:17px}.lesson{min-height:44px}}
 @media(max-width:680px){:root{--reading-base:1.045rem;--bar:59px;--foot:64px}.brand{font-size:1.15rem;gap:7px}.brand img{width:29px;height:29px;border-radius:8px}#top{padding:0 10px 0 8px}.tools,.word{gap:0}.tools span,.divider{display:none}.tool,.pagebutton{padding:0;width:39px;height:43px}.pageops{gap:0}.pagebutton{width:36px}.trail{gap:8px;font-size:.835rem;max-width:calc(100vw - 124px)}.trail b{font-size:.785rem}.trail:has(b) i{width:15px}#main,#navfoot{padding-inline:20px}#main{padding-top:calc(var(--bar) + 18px);padding-bottom:calc(var(--foot) + 58px)}article h1{font-size:1.895rem;margin:7px 0 14px;line-height:1.33}article p.lead{font-size:var(--reading);margin-bottom:20px}article h2{font-size:calc(var(--reading)*1.31);margin-top:30px}.visual{padding:12px 0 6px}.visual svg{width:106%;margin-left:-3%}.measure{font-size:.77rem;padding:3px 8px}.scan-controls{padding:11px 13px;gap:10px}.targets{width:100%}.targets button{flex:1;min-height:36px}.measurements{width:100%;justify-content:space-around;gap:5px;font-size:.842rem}.measurements b{font-size:.95rem}.labbox{padding:15px 10px}.labcap{font-size:.88rem;line-height:1.65}.aside,.math{padding:16px}.prev,.next{min-width:83px;min-height:42px;padding:9px 13px}.indexBtn{width:auto;padding-inline:9px}.panelcontent{padding:18px}.bar{padding:11px 12px 11px 18px}.study-strip button{min-height:42px}.quiz{margin-top:33px}.figure{margin:20px 0 26px}.pills button{min-height:40px}}
 @media(max-width:372px){.brand img{display:none}.tools .tool{width:34px}#navfoot,#main{padding-inline:15px}.indexBtn{gap:6px}.indexBtn .ico{display:none}.labbox{padding:12px 5px}.measurements{font-size:.8rem}.measurements b{font-size:.88rem}article h1{font-size:1.67rem}}
+@media(min-width:681px) and (max-width:760px){.tools{gap:4px}.tools .tool{padding-inline:6px}}
+@media(max-width:680px){.field-link{font-size:.815rem;min-height:38px;margin-right:4px;padding-inline:9px}.brand:hover{font-size:1.15rem;gap:7px}}
+@media(max-width:450px){.field-link svg{display:none}.field-link{padding-inline:7px;margin-right:2px}}
+@media(max-width:420px){
+ #top{padding-inline:6px}
+ #top .brand{font-size:1.025rem;white-space:nowrap;gap:5px}
+ .brand img{width:26px;height:26px;border-radius:7px}
+ #top .tool{width:clamp(34px,9.35vw,39px)}
+}
+@media(max-width:340px){#top .brand{font-size:0;gap:0;min-height:40px}.brand img{display:block}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
