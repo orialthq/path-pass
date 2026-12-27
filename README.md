@@ -1,6 +1,7 @@
 [![PathPass · 실내 길찾기 원리와 실습](docs/pathpass.png)](https://orialthq.github.io/path-pass/)
 
-**PathPass 실내 길찾기 학습 자료입니다.** 아이폰으로 복도를 스캔해 3D 지도를 만들고, 그 지도에서 방문객의 위치를 찾아 목적지까지 안내하는 과정을 살펴봅니다.
+**PathPass 실내 길찾기 학습 자료입니다.**  
+아이폰으로 복도를 스캔해 3D 지도를 만들고, 그 지도에서 방문객의 위치를 찾아 목적지까지 안내하는 과정을 살펴봅니다.
 
 **[1강부터 시작하기 →](https://orialthq.github.io/path-pass/book/#1)**　·　**[전체 아키텍처 보기 →](https://orialthq.github.io/path-pass/#overview)**
 
