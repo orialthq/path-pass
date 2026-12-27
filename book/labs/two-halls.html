@@ -84,7 +84,7 @@
         }
       }
       choices.forEach((b,n)=>b.setAttribute('aria-pressed',String(step===n)))
-      const info=['VIO 이동 전','VIO 앞으로 4 m','VIO 앞으로 4 m, 오른쪽 2 m','카메라에서 읽은 표지  B17'][step]
+      const info=['VIO 이동 전','VIO 앞으로 4 m','VIO 앞으로 4 m, 오른쪽 2 m','눈으로 확인한 표지  B17'][step]
       const hint=step===3?'일치하는 후보  B':'가능한 후보  A, B'
       find('#pc-view').textContent=info;find('#pc-hint').textContent=hint
       svg.setAttribute('aria-label',info+'. '+hint+'. 복도 A는 지도 오른쪽으로, 복도 B는 위쪽으로 출발해요. '+(step>=2?'회전 후 A는 아래쪽, B는 오른쪽을 향해요.':''))

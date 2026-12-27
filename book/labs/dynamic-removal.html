@@ -7,7 +7,7 @@
   </style>
   <h3>가상 복도에서 정면 한 점 측정하기</h3>
   <div class="viz-controls" role="group" aria-label="촬영과 지도 처리 단계">
-    <button class="btn" type="button" aria-pressed="true">첫 촬영</button>
+    <button class="btn" type="button" aria-pressed="true">마스크 없이</button>
     <button class="btn" type="button" aria-pressed="false">사람 제외</button>
     <button class="btn" type="button" aria-pressed="false">재촬영</button>
   </div>
@@ -139,7 +139,7 @@
         label(x,y+34,i+' m',size,i===d?650:400)
       }
       label(a,y+54,'아이폰',12)
-      const record=['사람 점 저장','사람 점 제외','안내판 점 저장'][stage]
+      const record=['사람 점 포함','사람 점 제외','안내판 점 저장'][stage]
       el('#p22-sample').textContent='측정 깊이 '+d+' m'
       el('#p22-write').textContent=record
       svg.setAttribute('aria-label',buttons[stage].textContent+'. 정면 '+d+' m에서 '+record+'. 그 너머는 미확인.')

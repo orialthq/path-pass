@@ -26,7 +26,7 @@
       <input class="form-check-input" type="checkbox" id="vx-prune">
       <span class="form-check-label">고립점 제거</span>
     </label>
-    <span class="text-small text-muted">반경 20 cm 안에 이웃 2개 이상 유지</span>
+    <span class="text-small text-muted"><span id="vx-radius">반경 24 cm</span> 안에 이웃 2개 이상 유지</span>
   </div>
   <svg class="vx-plot" role="img" aria-label="두 벽 사이에 폭 12 cm인 기둥이 있는 복도와 고립된 점"></svg>
   <div class="vx-labels tabular-nums" aria-live="polite" aria-atomic="true">
@@ -42,7 +42,7 @@
       const root=document.getElementById('pp-voxel-lesson')
       const find=s=>root.querySelector(s)
       const plot=find('.vx-plot'),buttons=Array.from(root.querySelectorAll('button[data-size]')),toggle=find('#vx-prune')
-      const raw=[],radius=20,threshold=2
+      const raw=[],threshold=2
       const palette=['var(--vw)','var(--vp)','var(--vn)']
       let seed=9103
       function jitter(){
@@ -70,15 +70,18 @@
       for(const [x,z] of [[44,42],[78,99],[206,50],[158,37],[213,104],[164,91]])raw.push({x,y:120,z,type:2})
       function voxelize(side){
         if(!side)return raw
-        const seen=new Set()
-        return raw.filter(p=>{
+        // A single height slice of the 3D map. Keep the centroid of each
+        // occupied cell, as in the field build. Types are for the legend only.
+        const cells=new Map()
+        for(const p of raw){
           const key=[p.x,p.y,p.z].map(a=>Math.floor(a/side)).join(',')
-          if(seen.has(key))return false
-          seen.add(key)
-          return true
-        })
+          const v=cells.get(key)||{x:0,y:0,z:0,type:p.type,n:0}
+          v.x+=p.x;v.y+=p.y;v.z+=p.z;v.n++
+          cells.set(key,v)
+        }
+        return Array.from(cells.values(),p=>({x:p.x/p.n,y:p.y/p.n,z:p.z/p.n,type:p.type}))
       }
-      function neighborCount(p,pts,stop=Infinity){
+      function neighborCount(p,pts,radius,stop=Infinity){
         let hits=0
         for(const q of pts){
           if(q!==p && (p.x-q.x)**2+(p.y-q.y)**2+(p.z-q.z)**2<=radius*radius){
@@ -90,8 +93,9 @@
       const sets=new Map()
       for(const side of [0,4,8,16]){
         const base=voxelize(side),origin=base.find(p=>p.type===1)
-        const filtered=base.filter(p=>neighborCount(p,base,threshold)>=threshold)
-        sets.set(side,{base,filtered,origin,n:neighborCount(origin,base)})
+        const radius=3*(side||8)
+        const filtered=base.filter(p=>neighborCount(p,base,radius,threshold)>=threshold)
+        sets.set(side,{base,filtered,origin,radius,n:neighborCount(origin,base,radius)})
       }
       let size=8
       const number=n=>n.toLocaleString('ko-KR')
@@ -104,7 +108,8 @@
       const textAt=(x,y,t,anchor='middle')=>add('text',{x,y,'text-anchor':anchor,'dominant-baseline':'middle'},t)
       const line=(x1,y1,x2,y2,stroke,w=1,dash='none')=>add('line',{x1,y1,x2,y2,stroke,'stroke-width':w,'stroke-dasharray':dash})
       function draw(){
-        const {base,filtered,origin,n}=sets.get(size)
+        const {base,filtered,origin,n,radius}=sets.get(size)
+        find('#vx-radius').textContent=(size?'반경 ':'비교용 반경 ')+radius+' cm'
         const prune=toggle.checked,pts=prune?filtered:base
         buttons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.size===size)))
         const width=Math.max(1,Math.round(plot.getBoundingClientRect().width)||360)

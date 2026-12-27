@@ -9,8 +9,8 @@
     #pp20-anchors .a20-map text{font-family:inherit;text-anchor:middle;dominant-baseline:central;font-weight:500;fill:var(--foreground)}
   </style>
   <h3>위에서 본 두 승강기 A와 B</h3>
-  <div class="a20-key text-small"><span><i class="a20-square"></i>지하 1층 기준</span><span><i class="a20-round"></i>지상 1층 회전</span></div>
-  <svg class="a20-map" role="img" aria-label="승강기 A의 수평 위치를 맞춘 후 지상 1층을 회전하는 그림"></svg>
+  <div class="a20-key text-small"><span><i class="a20-square"></i>첫 번째 지도</span><span><i class="a20-round"></i>두 번째 지도</span></div>
+  <svg class="a20-map" role="img" aria-label="승강기 A의 수평 위치를 맞춘 후 같은 층의 두 번째 지도를 회전하는 그림"></svg>
   <div>
     <div class="a20-row tabular-nums"><label for="a20-angle">시계 방향 회전</label><strong id="a20-val"></strong></div>
     <input type="range" class="form-range" min="0" max="90" value="0" step="1" id="a20-angle">
@@ -39,7 +39,7 @@
       const line=(d,c,sw,dash='none')=>add('path',{d,stroke:c,'stroke-width':sw,'stroke-dasharray':dash,'stroke-linecap':'round',fill:'none'})
       svg.replaceChildren()
       svg.setAttribute('viewBox','0 0 '+W+' '+H)
-      svg.setAttribute('aria-label','A 중심은 고정. '+angle+'도 회전. 두 층의 B 수평 위치 차이 '+gap.toFixed(2)+'미터.')
+      svg.setAttribute('aria-label','A 중심은 고정. '+angle+'도 회전. 두 지도의 B 수평 위치 차이 '+gap.toFixed(2)+'미터.')
       for(let i=0;i<=6;i++){
         const s=i*l/6
         line('M'+(origin+s)+' 27V'+y0+'M'+origin+' '+(y0-s)+'H'+b,edge,.75)

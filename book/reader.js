@@ -26,6 +26,17 @@ const valid=n=>Number.isInteger(n)&&n>=1&&n<=lessons.length
 // The original basic record and its numeric URLs remain valid.
 const basicCourse=lessons
 st.advanced ||= {done:{},marks:{},notes:{},answers:{},scroll:{}}
+// A selected index from an older question must never grade a new question.
+for(const [mode,level] of [st,st.advanced].entries()){
+ if(level.quizEdition===3)continue
+ for(const n of revisedQuizzes[mode]){
+  if(level.answers[n]==null)continue
+  level.previousAnswers ||= {}
+  level.previousAnswers[n]=level.answers[n]
+  delete level.answers[n]
+ }
+ level.quizEdition=3
+}
 let deep=false, record=st, course=lessons, libraryDeep=false
 const levelLabel=mode=>mode?'심화':'기본'
 const chapterLink=(n,mode=deep)=>'#'+n+(mode?'-deep':'')
@@ -95,12 +106,25 @@ function bookmark(){
  record.marks[page]=!record.marks[page];save();progress();toc()
  notify(!stored?'이 창에서만 유지됩니다.':record.marks[page]?'내 서재에 북마크를 추가했어요.':'북마크를 해제했어요.')
 }
+// Each app example links to its illustrated section in the architecture guide.
+const guideSections=[
+ 'sensors','pixels','rays','mapping','mapping','mapping','maps','walkable','pp-floor-review','path',
+ 'findme','walk','walk','particle','walk','recover','walk','arrival-explainer','path',
+ 'mapping','mapping','walkable','pp-floor-review','truth','results','results','system','system','findme','walk','overview','verify'
+]
+function fieldExample(n,title,text){
+ const target=guideSections[n-1]
+ return '<aside id="app-example" class="app-example" tabindex="-1" aria-labelledby="app-title">'+
+   '<div class="app-meta"><span>PathPass 3.0 현장판</span><a href="../#'+target+'" target="_blank" rel="noopener">관련 구조 보기 <span aria-hidden="true">↗</span></a></div>'+
+   '<h2 id="app-title">'+rich(title)+'</h2><p>'+rich(text)+'</p></aside>'
+}
 function updateQuiz(){
  const [q,answers,c,why,feedback]=course[page-1].quiz,k=record.answers[page],answered=k!=null
  $('.answers').innerHTML=answers.map((a,i)=>'<button data-answer="'+i+'" aria-pressed="'+(k===i)+'" class="'+(k===i?(k===c?'yes':'no'):'')+'"><small>'+(k===i?ic(k===c?'check':'close'):String.fromCharCode(65+i))+'</small>'+esc(a)+'</button>').join('')
  $('.explain').hidden=!answered
  $('.explain').innerHTML=answered?'<strong class="'+(k===c?'yes':'no')+'">'+(k===c?'정답이에요.':'다시 생각해 볼까요?')+'</strong>'+(feedback?'<div>'+esc(feedback[k])+'</div>'+(k===c?'<div class="solution">'+esc(why)+'</div>':'<details class="solution"><summary>정답과 풀이 보기</summary><p>'+String.fromCharCode(65+c)+'. '+esc(answers[c])+'</p>'+esc(why)+'</details>'):esc(why)):''
  $('#retry').hidden=!answered
+ $('.revised-note').hidden=answered||record.previousAnswers?.[page]==null
 }
 function wantScroll(){
  if(!page||restoring)return
@@ -134,17 +158,18 @@ function render(n,initial=false,mode=deep){
  const l=course[n-1],i=group(n)
  document.title=pad(n)+'강 '+levelLabel(deep)+' | '+l.name+' | PathPass'
  let html='<div class="chapter-head"><div class="trail"><b>STEP '+pad(n)+'</b><i></i><span>'+esc(l.en)+'</span></div><div class="pageops"><button class="pagebutton" id="savepage" aria-label="북마크" title="북마크" data-act="mark">'+ic('save')+'</button><button class="pagebutton" data-act="note" title="메모" aria-label="메모">'+ic('note')+'</button></div></div><h1>'+esc(l.title)+'</h1>'
- html+='<div class="level-row">'+switcher(deep,'level')+'<span>'+(deep?'원리와 응용 문제':'개념과 기초 문제')+'</span></div>'
+ html+='<div class="level-row">'+switcher(deep,'level')+'<span>'+(deep?'원리와 응용 문제':'개념과 기초 문제')+'</span><button class="jump-example" data-act="app" aria-controls="app-example">앱에서는? <span aria-hidden="true">↓</span></button></div>'
  l.blocks.forEach(([kind,t,body,...more],idx)=>{
     if(kind==='p')html+='<p'+(!idx?' class="lead"':'')+'>'+rich(t)+'</p>'
     else if(kind===':')html+='<h2>'+rich(t)+'</h2>'
+    else if(kind==='app')html+=fieldExample(n,t,body)
     else if(kind==='>')html+=steps(t,[body,...more])
     else if(kind==='^')html+='<div class="math"><strong class="formula">'+formula(t)+'</strong><p>'+rich(body)+'</p></div>'
     else if(kind==='@'&&t==='triangles')html+='<figure class="figure">'+triangleLab()+'<figcaption class="labcap">'+ic('hand')+'<span>'+rich(body)+'</span></figcaption></figure>'
-    else if(kind==='@')html+='<figure class="figure">'+(t==='scan'?scanner():'<div class="labbox"><iframe title="'+esc(body)+'" src="labs/'+t+'.html" data-lab="'+t+'"></iframe></div>')+'<figcaption class="labcap">'+ic('hand')+'<span>'+rich(body)+'</span></figcaption></figure>'
+    else if(kind==='@')html+='<figure class="figure">'+(t==='scan'?scanner():'<div class="labbox"><iframe title="'+esc(body)+'" src="labs/'+t+'.html?v=field3-1" data-lab="'+t+'"></iframe></div>')+'<figcaption class="labcap">'+ic('hand')+'<span>'+rich(body)+'</span></figcaption></figure>'
     else html+='<div class="'+(kind==='='?'math':'aside')+'"><strong>'+rich(t.trim())+'</strong><p>'+rich(body)+'</p></div>'
  })
- html+='<section id="quiz" class="quiz"><div class="eyebrow">'+ic('quiz')+(deep?' 심화 응용 문제':' 기본 이해도 확인')+'</div><h2>'+esc(l.quiz[0])+'</h2>'+(deep?'<details class="hint"><summary>힌트 보기</summary><p>'+esc(l.quiz[5])+'</p></details>':'')+'<div class="answers"></div><div class="explain" aria-live="polite"></div><button class="textbtn" id="retry" data-act="retry">다시 풀기</button></section><div class="study-strip"><button data-act="note" class="textbtn">'+ic('note')+' 이 강에 메모하기</button><button data-act="finish"></button></div>'
+ html+='<section id="quiz" class="quiz"><div class="eyebrow">'+ic('quiz')+(deep?' 심화 응용 문제':' 기본 이해도 확인')+'</div><h2>'+esc(l.quiz[0])+'</h2>'+(deep?'<details class="hint"><summary>힌트 보기</summary><p>'+esc(l.quiz[5])+'</p></details>':'')+'<div class="answers"></div><p class="revised-note" hidden>문제가 바뀌어 이전 답은 채점에서 제외했어요. 새 문제를 풀어 보세요.</p><div class="explain" aria-live="polite"></div><button class="textbtn" id="retry" data-act="retry">다시 풀기</button></section><div class="study-strip"><button data-act="note" class="textbtn">'+ic('note')+' 이 강에 메모하기</button><button data-act="finish"></button></div>'
  html+='<a class="other-level" href="'+chapterLink(n,!deep)+'"><span>'+pad(n)+'강 '+levelLabel(!deep)+(deep?' 다시 보기':' 이어서 보기')+'</span><b>'+esc((deep?lessons:deepLessons)[n-1].title)+'</b></a>'
  $art.innerHTML=html
  if($('#rayLab')) connectTriangleLab($('#rayLab'))
@@ -258,16 +283,21 @@ function sources(){
  ['16–19','OGC','실내 공간의 연결 관계와 IndoorGML','https://docs.ogc.org/is/22-045r5/22-045r5.html'],
  ['20–21','Open3D','여러 점 구름의 정합과 최적화','https://www.open3d.org/docs/latest/tutorial/pipelines/multiway_registration.html'],
  ['24–26','Visual Localization Benchmark','기준 지도와 새로운 사진으로 위치 평가하기','https://www.visuallocalization.net/'],
- ['27–28','PostGIS','두 위치가 일정 거리 안에 있는지 조회하기','https://postgis.net/docs/ST_DWithin.html'],
+ ['27–28','PathPass','지도 파일과 기기별 안내','../#system'],
  ['29','Sarlin et al.','계층적 시각 위치 인식','https://proceedings.mlr.press/v87/sarlin18a.html'],
  ['29','OpenCV','PnP를 이용한 카메라 자세 계산','https://docs.opencv.org/4.13.0/d5/d1f/calib3d_solvePnP.html'],
  ['30','Apple','배터리 사용량 줄이기','https://developer.apple.com/documentation/xcode/reducing-your-app-s-battery-use'],
  ['31','PathPass','팀 아키텍처 설명 페이지','https://orialthq.github.io/path-pass/'],
- ['32','PathPass Lab','측정 기록 분석 화면','https://orialthq.github.io/path-pass/tech.html']
+ ['32','PathPass','실측과 비교하기 · 현장 검증','../#verify']
  ]
- panel('참고 자료','<p class="small">교재의 실습은 학습용 모의 데이터입니다. 지도 좌표와 거리는 실제 코엑스 길안내에 사용할 수 없습니다. 구현 현황은 교재 작성 당시 PathPass Lab 코드 기준입니다.</p>'+refs.map(([n,owner,text,href])=>'<a class="result" target="_blank" rel="noopener noreferrer" href="'+href+'"><span>'+text+'</span><small>'+n+'강　'+owner+'</small></a>').join(''),'sources')
+ panel('참고 자료','<p class="small">앱 동작은 PathPass 3.0 현장판의 아이폰·갤럭시 구현을 기준으로 설명합니다. 실습 그림과 예제 수치는 원리를 보여 주는 가상 자료입니다. 외부 자료는 각 알고리즘을 더 공부할 때 참고하세요.</p>'+refs.map(([n,owner,text,href])=>'<a class="result" target="_blank" rel="noopener noreferrer" href="'+href+'"><span>'+text+'</span><small>'+n+'강　'+owner+'</small></a>').join(''),'sources')
 }
 const actions={
+  app:()=>{
+    const section=$('#app-example')
+    section.focus({preventScroll:true})
+    section.scrollIntoView({block:'center'})
+  },
   outline:()=>navmenu(true),'close-rail':()=>{navmenu(false);$('#hamb').focus()},
   expand:()=>{opened=opened.size===groups.length?new Set():new Set(groups.map((g,i)=>i));toc()},
   prev:()=>go(page-1),next:()=>page<32?go(page+1):review('todo'),mark:bookmark,note,
@@ -315,7 +345,7 @@ document.addEventListener('click',e=>{
  if(d.pref){
    st[d.pref]=d.pref==='size'?Number(d.value):d.value
    style();save()
-   if(d.pref==='theme')all('iframe').forEach(f=>{f.src=f.getAttribute('src').split('?')[0]+'?view='+st.theme;f.onload=()=>mount(f)})
+   if(d.pref==='theme')all('iframe').forEach(f=>{const url=new URL(f.src);url.searchParams.set('view',st.theme);f.src=url.href;f.onload=()=>mount(f)})
    all('[data-pref="'+d.pref+'"]').forEach(b=>b.setAttribute('aria-pressed',b===o))
  }
 })

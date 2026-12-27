@@ -11,7 +11,7 @@
     #pp17-follow .f17-point{width:11px;height:11px;border:2.5px solid var(--f-target);border-radius:50%}
     #pp17-follow .f17-left{width:18px;height:4px;border-radius:4px;background:var(--f-line)}
   </style>
-  <h3>가상 복귀 경로 9 m</h3>
+  <h3>9 m 경로에서 우회전 예고하기</h3>
   <div class="viz-controls" role="group" aria-label="경로 위 위치와 휴대폰 방향">
     <button class="btn" type="button" aria-pressed="true">4 m 전진</button>
     <button class="btn" type="button" aria-pressed="false">폰만 돌리기</button>
@@ -19,6 +19,7 @@
     <button class="btn" type="button" aria-pressed="false">모퉁이 0.8 m 전</button>
     <button class="btn" type="button" aria-pressed="false">모퉁이 도착</button>
     <button class="btn" type="button" aria-pressed="false">우회전 직후</button>
+    <button class="btn" type="button" aria-pressed="false">모퉁이 4 m 전</button>
   </div>
   <div class="f17-key text-small">
     <span><i class="f17-pos" aria-hidden="true"></i>현재 위치와 폰 방향</span>
@@ -30,11 +31,17 @@
     <span id="f17-at"></span><strong id="f17-remain"></strong><span id="f17-dist"></span>
     <span class="sr-only" id="f17-note"></span>
   </div>
+  <div>
+    <label for="f17-speed">걷는 속도 <strong id="f17-v"></strong></label>
+    <input type="range" class="form-range" min="0" max="2.5" step="0.1" value="1" id="f17-speed">
+    <div class="text-small" role="status" id="f17-cue"></div>
+  </div>
   <script>
   (()=>{
     const root=document.getElementById('pp17-follow'),get=q=>root.querySelector(q)
     const buttons=Array.from(root.querySelectorAll('button')),svg=get('svg')
-    const samples=[[4,0],[4,180],[2,180],[5.2,0],[6,0],[6,90]]
+    const samples=[[4,0],[4,90],[2,180],[5.2,0],[6,0],[6.8,90],[2,0]]
+    const speed=get('#f17-speed')
     const paper='var(--background)',ink='var(--foreground)',edge='var(--f-edge)',blue='var(--f-line)',gold='var(--f-target)'
     let stage=0
     function mark(tag,attrs,msg){
@@ -45,11 +52,13 @@
     }
     function draw(){
       const [s,heading]=samples[stage],left=9-s
-      let look=Math.min(9,s+1.4)
-      if(look>6&&6-s>.3)look=6
+      const mps=speed.valueAsNumber,preview=Math.max(2,Math.min(5,1.6+1.6*mps))
+      const ahead=6-s,soon=ahead>.3&&ahead<=preview
+      const look=Math.min(9,s+(soon?Math.min(1.4,ahead):1.4))
+      const px=Math.min(6,s),py=Math.max(0,s-6)
       const tx=Math.min(6,look),ty=Math.max(0,look-6)
-      const angle=Math.round(Math.atan2(ty,tx-s)*180/Math.PI-heading)
-      const cue=Math.abs(angle)>135?'뒤로 돌아주세요':angle>22?'오른쪽으로':angle< -22?'왼쪽으로':'앞으로 이동하세요'
+      const angle=Math.round(Math.atan2(ty-py,tx-px)*180/Math.PI-heading)
+      const cue=Math.abs(angle)>=145?'뒤로 돌아요':angle>=35?'오른쪽으로':angle<=-35?'왼쪽으로':'앞으로'
       const W=Math.round(svg.getBoundingClientRect().width)||360
       const L=38,R=W-46,T=48,u=(R-L)/6,v=Math.min(u,56),B=T+3*v,H=B+45
       const X=x=>L+x*u,Y=y=>T+y*v
@@ -60,7 +69,10 @@
       buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)))
       get('#f17-at').textContent='진행 '+s.toFixed(1)+' m'
       get('#f17-remain').textContent='남은 거리 '+left.toFixed(1)+' m'
-      get('#f17-dist').textContent='경로와 간격 0 m'
+      get('#f17-dist').textContent=ahead>0?'모퉁이까지 '+ahead.toFixed(1)+' m':s===6?'모퉁이 도착':'회전 후 '+(-ahead).toFixed(1)+' m'
+      get('#f17-v').textContent=mps.toFixed(1)+' m/s'
+      speed.setAttribute('aria-valuetext',mps.toFixed(1)+' m/s')
+      get('#f17-cue').textContent='예고 범위 '+preview.toFixed(2)+' m · '+(Math.abs(angle)>=35?'먼저 폰을 경로 방향으로 돌린다.':soon?'우회전이 예고 범위 안에 있다.':ahead>0?'아직 예고 범위 밖이다.':'다음 구간으로 직진한다.')
       const desc=buttons[stage].textContent+'. '+cue+'. 폰 정면과 목표 방향의 차이 '+Math.abs(angle)+'도. 안내 목표까지 '+(look-s).toFixed(1)+'미터.'
       get('#f17-note').textContent=desc
       svg.replaceChildren()
@@ -69,19 +81,19 @@
       const path='M'+L+' '+T+'H'+R+'V'+B
       line(path,edge,2*r+2)
       line(path,'var(--f-tone)',2*r)
-      line('M'+L+' '+T+'H'+X(s),'var(--f-past)',3.3,'4 5')
-      line('M'+X(s)+' '+T+'H'+R+'V'+B,blue,4.2)
+      line('M'+L+' '+T+'H'+X(px)+'V'+Y(py),'var(--f-past)',3.3,'4 5')
+      line('M'+X(px)+' '+Y(py)+'H'+R+'V'+B,blue,4.2)
       circle(L,T,4.5,ink,paper,1)
       circle(R,B,7,paper,blue,2.2)
       circle(R,B,3,blue,'none',0)
-      label(L,12,'복귀 시작')
+      label(L,12,'출발')
       label((L+R)/2,12,'6 m')
       label(R,12,'모퉁이')
       label(W-13,(T+B)/2,'3 m',11.5)
       label(R,H-12,'목적지')
       circle(X(tx),Y(ty),8,paper,gold,3)
       circle(X(tx),Y(ty),2.6,gold,'none',0)
-      mark('path',{d:'M13 0L-10 -10L-6 0L-10 10Z',transform:'translate('+X(s)+' '+T+') rotate('+heading+')',fill:blue,stroke:paper,'stroke-width':1.7,'stroke-linejoin':'round'})
+      mark('path',{d:'M13 0L-10 -10L-6 0L-10 10Z',transform:'translate('+X(px)+' '+Y(py)+') rotate('+heading+')',fill:blue,stroke:paper,'stroke-width':1.7,'stroke-linejoin':'round'})
       const cx=(R-r)/2,cy=(T+r+B+19)/2
       const ax=cx-(W<400?66:76),lx=cx+22
       circle(ax,cy,20,blue,'none',0)
@@ -91,14 +103,17 @@
     }
     function restore(value){
       const n=value?.modelContent?.progressStage
+      const v=value?.modelContent?.speed
+      if(Number.isFinite(v)&&v>=0&&v<=2.5)speed.value=String(v)
       stage=Number.isInteger(n)&&n>=0&&n<samples.length?n:0
       draw()
     }
-    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
-      stage=i
+    function update(){
       draw()
-      window.exercise?.setWidgetState?.({modelContent:{progressStage:i},privateContent:null})?.catch(()=>{})
-    }))
+      window.exercise?.setWidgetState?.({modelContent:{progressStage:stage,speed:speed.valueAsNumber},privateContent:null})?.catch(()=>{})
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{stage=i;update()}))
+    speed.addEventListener('input',update)
     window.addEventListener('pp:restore',e=>{
       const g=e.detail?.globals
       if(g&&'widgetState' in g)restore(g.widgetState)

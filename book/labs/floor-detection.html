@@ -19,6 +19,7 @@
     <span id="fl19-height"></span><span id="fl19-step"></span><strong id="fl19-status"></strong>
     <span class="sr-only" id="fl19-note"></span>
   </div>
+  <div class="text-small text-muted">높이로 층을 짐작하는 연습이다. 앱에서는 하차한 뒤 층과 구역을 직접 확인하고, 새 지도의 표식을 비춰 위치를 다시 찾는다.</div>
   <script>
   (()=>{
     const root=document.getElementById('pp19-floor-estimate'),get=q=>root.querySelector(q),svg=get('svg')
@@ -29,7 +30,7 @@
       {level:2,rise:6.9,steps:0,status:'상승 중'},
       {level:3,rise:12.8,steps:0,status:'중간 정차'},
       {level:4,rise:16.7,steps:0,status:'하차 확인 전'},
-      {level:4,rise:16.7,steps:3,status:'3층 안내 시작'}
+      {level:4,rise:16.7,steps:3,status:'층 표지와 구역 직접 확인'}
     ]
     let stage=0
     const ink='var(--foreground)',bg='var(--background)',tone='var(--fl-tone)',rail='var(--fl-rail)',slab='var(--fl-slab)',blue='var(--fl-car)',orange='var(--fl-person)'

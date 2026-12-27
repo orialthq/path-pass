@@ -12,8 +12,8 @@
     #pp18-arrival .a18-view{display:block;width:100%;height:auto}
     #pp18-arrival .a18-view text{font-family:inherit;dominant-baseline:central;text-anchor:middle;fill:var(--foreground);font-weight:500}
   </style>
-  <div class="a18-row"><h3>벽을 돌아오는 25 m 복귀길</h3><span class="text-small text-muted">가상 평면도</span></div>
-  <div class="viz-controls" role="group" aria-label="아이폰 추정 위치">
+  <div class="a18-row"><h3>벽을 돌아 입구까지 25 m</h3><span class="text-small text-muted">거리 조건만 비교</span></div>
+  <div class="viz-controls" role="group" aria-label="가상 위치 선택">
     <button class="btn" type="button" aria-pressed="true">벽 너머</button>
     <button class="btn" type="button" aria-pressed="false">벽에 더 가까이</button>
     <button class="btn" type="button" aria-pressed="false">입구 옆</button>
@@ -30,12 +30,18 @@
     <span id="a18-check"></span><strong id="a18-result"></strong>
     <span class="sr-only" id="a18-note"></span>
   </div>
+  <div>
+    <label for="a18-margin">위치 여유 <strong id="a18-m"></strong></label>
+    <input id="a18-margin" type="range" class="form-range" min="0.15" max="0.35" step="0.05" value="0.2">
+    <div id="a18-rule" class="text-small text-muted" role="status"></div>
+  </div>
   <script>
   (()=>{
     const root=document.getElementById('pp18-arrival'),get=q=>root.querySelector(q)
     const svg=get('svg'),choices=Array.from(root.querySelectorAll('button'))
     const cases=[[0,0,0],[0,.4,0],[-.8,1.6,24.4],[0,1.6,24.4]]
     const ink='var(--foreground)',paper='var(--background)',route='var(--a18-route)',direct='var(--a18-direct)'
+    const slider=get('#a18-margin')
     let idx=0
     function add(tag,attrs,msg){
       const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
@@ -44,7 +50,11 @@
       svg.append(node)
     }
     function draw(){
-      const [x,z,s]=cases[idx],d=Math.hypot(x,z-1),remaining=25-s,ok=d<=.75&&remaining<=.90
+      const [x,z,s]=cases[idx],d=Math.hypot(x,z-1),remaining=25-s,margin=slider.valueAsNumber
+      const limit=.9-margin,ok=d<=limit+1e-8&&remaining<=limit+1e-8
+      get('#a18-m').textContent=margin.toFixed(2)+' m'
+      slider.setAttribute('aria-valuetext',margin.toFixed(2)+' m')
+      get('#a18-rule').textContent='두 거리 모두 0.90 − '+margin.toFixed(2)+' = '+limit.toFixed(2)+' m 이하여야 한다. 거리 외에 진입 방향, 속도, 체류 시간, 새 영상도 확인한다.'
       const W=Math.round(svg.getBoundingClientRect().width)||360
       const L=Math.max(51,W*.149),R=W-40,u=(R-L)/8,v=Math.min(56,Math.max(u,35))
       const T=36,X=a=>L+a*u,Y=a=>T+a*v,B=Y(5),H=B+36,mid=(L+R)/2
@@ -53,8 +63,8 @@
       const line=(d,stroke,width,dash='none')=>add('path',{d,stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':dash,fill:'none'})
       choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(idx===i)))
       const detail='직선거리 '+d.toFixed(2)+'미터, 남은 경로 '+remaining.toFixed(2)+'미터'
-      get('#a18-check').textContent='거리 조건 '+(Number(d<=.75)+Number(remaining<=.90))+'개 충족 / 2개'
-      get('#a18-result').textContent=ok?'출발점 근처예요':'안내 계속'
+      get('#a18-check').textContent='거리 조건 '+(Number(d<=limit+1e-8)+Number(remaining<=limit+1e-8))+'개 충족 / 2개'
+      get('#a18-result').textContent=ok?'입구 근처 후보':'거리 조건 미충족'
       get('#a18-note').textContent=detail
       svg.replaceChildren()
       svg.setAttribute('viewBox','0 0 '+W+' '+H)
@@ -84,22 +94,25 @@
       add('rect',{x:L-5.6,y:Y(1)-5.6,width:11.2,height:11.2,rx:1,fill:ink,stroke:paper,'stroke-width':1})
       add('circle',{cx:X(x),cy:Y(z),r:6.4,fill:direct,stroke:paper,'stroke-width':1.6})
       const my=Y(2.65),gap=Math.min(103,(R-L)*.205)
-      for(const [cx,name,value,limit,c] of [[mid-gap,'직선거리',d,.75,direct],[mid+gap,'남은 경로',remaining,.9,route]]){
+      for(const [cx,name,value,c] of [[mid-gap,'직선거리',d,direct],[mid+gap,'남은 경로',remaining,route]]){
         text(cx,my-25,name,font)
         text(cx,my,value.toFixed(2)+' m',W<390?16:20,c)
-        text(cx,my+25,value<=limit?'충족':'초과',font)
+        text(cx,my+25,value<=limit+1e-8?'충족':'초과',font)
       }
     }
     function restore(s){
       const n=s?.modelContent?.arrivalCase
+      const m=s?.modelContent?.margin
+      if(Number.isFinite(m)&&m>=.15&&m<=.35)slider.value=String(m)
       idx=Number.isInteger(n)&&n>=0&&n<choices.length?n:0
       draw()
     }
-    choices.forEach((b,i)=>b.addEventListener('click',()=>{
-      idx=i
+    function update(){
       draw()
-      window.exercise?.setWidgetState?.({modelContent:{arrivalCase:i},privateContent:null})?.catch(()=>{})
-    }))
+      window.exercise?.setWidgetState?.({modelContent:{arrivalCase:idx,margin:slider.valueAsNumber},privateContent:null})?.catch(()=>{})
+    }
+    choices.forEach((b,i)=>b.addEventListener('click',()=>{idx=i;update()}))
+    slider.addEventListener('input',update)
     window.addEventListener('pp:restore',e=>{
       const g=e.detail?.globals
       if(g&&'widgetState' in g)restore(g.widgetState)

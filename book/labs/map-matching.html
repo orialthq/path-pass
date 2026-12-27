@@ -11,7 +11,7 @@
     #pp15-corridor-match .pm-open{width:11px;height:11px;border-radius:50%;border:1.6px solid var(--pm-guide);background:var(--background)}
     #pp15-corridor-match .pm-readout{justify-content:space-between}
   </style>
-  <div class="pm-top"><h3>같은 좌표, 다른 이동 기록</h3><span class="text-small text-muted">가상 복귀 경로 14 m</span></div>
+  <div class="pm-top"><h3>같은 좌표, 다른 이동 기록</h3><span class="text-small text-muted">14 m 가상 경로 · 강제 선택 예시</span></div>
   <div class="viz-controls" role="group" aria-label="매칭에 사용할 기록">
     <button type="button" class="btn" aria-pressed="true">거리만 비교</button>
     <button type="button" class="btn" aria-pressed="false">2 m 직진</button>
@@ -117,7 +117,7 @@
         dot(a,Y(y),selected?7.6:5.6,selected?route:paper,selected?paper:guide,selected?1.6:1.8)
       }
       add('path',{d:'M'+a+' '+(raw-7.2)+'l7.2 7.2 -7.2 7.2 -7.2 -7.2Z',fill:fix,stroke:paper,'stroke-width':1.1})
-      root.querySelector('[data-pm=match]').textContent=matched+' 복도 선택'
+      root.querySelector('[data-pm=match]').textContent=matched+' 복도 우선'
       root.querySelector('[data-pm=travel]').textContent='경로상 진행 '+pick.s+' m'
       root.querySelector('[data-pm=rest]').textContent='남은 거리 '+(14-pick.s)+' m'
     }

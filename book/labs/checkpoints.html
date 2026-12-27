@@ -10,32 +10,30 @@
     #pathpass24-track .t24-map text{font-family:inherit;dominant-baseline:central;fill:var(--t24-ink)}
     #pathpass24-track .t24-footer{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px 16px}
   </style>
-  <h3>복귀 코스의 두 지점에서 위치 비교하기</h3>
+  <h3>모퉁이 B와 입구 C에서 위치 비교하기</h3>
   <div class="viz-controls" role="group" aria-label="위치 오차가 생긴 지점">
     <button class="btn" type="button" aria-pressed="true">B만 1 m</button>
-    <button class="btn" type="button" aria-pressed="false">A만 1 m</button>
+    <button class="btn" type="button" aria-pressed="false">C만 1 m</button>
     <button class="btn" type="button" aria-pressed="false">둘 다 1 m</button>
+    <button class="btn" type="button" aria-pressed="false">B 미인식</button>
   </div>
   <div class="t24-key text-small">
     <span><i class="t24-ref"></i>실측 기준</span>
-    <span><i class="t24-est"></i>아이폰 추정</span>
+    <span><i class="t24-est"></i>앱 추정</span>
     <span>가상 예시</span>
   </div>
-  <svg class="t24-map tabular-nums" role="img" aria-label="복귀 경로의 기준점 B와 A에서 실제 위치와 추정 위치 비교"></svg>
+  <svg class="t24-map tabular-nums" role="img" aria-label="안내 경로의 기준점 B와 C에서 실제 위치와 추정 위치 비교"></svg>
   <div class="t24-footer tabular-nums" aria-live="polite" aria-atomic="true">
-    <span>두 지점 RMSE <strong id="t24-rmse"></strong></span>
-    <span>B에서 A까지 이동 오차 <strong id="t24-rel"></strong></span>
-    <span class="sr-only" id="t24-a11y"></span>
+    <span>위치 RMSE <strong id="t24-rmse"></strong></span>
+    <span>B에서 C까지 이동 오차 <strong id="t24-rel"></strong></span>
+    <span class="text-small text-muted" id="t24-a11y"></span>
   </div>
   <script>
   (()=>{
     const root=document.getElementById('pathpass24-track'),find=q=>root.querySelector(q)
     const svg=find('svg'),btn=Array.from(root.querySelectorAll('button'))
     const real='var(--t24-ref)',est='var(--t24-est)',ink='var(--t24-ink)',paper='var(--background)',dim='var(--t24-dim)',thin='var(--t24-rule)',faint='var(--t24-faint)'
-    const actual=[[5,0],[5,3],[0,3]]
-    const errors=[[1,0],[0,1],[1,1]]
-    const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]]
-    const norm=a=>Math.hypot(...a)
+    const errors=[[1,0],[0,1],[1,1],[null,0]]
     let mode=0
     function add(tag,attrs){
       const n=document.createElementNS('http://www.w3.org/2000/svg',tag)
@@ -52,55 +50,42 @@
     }
     function draw(){
       const w=Math.round(svg.getBoundingClientRect().width)||360,fs=w<390?12:14
-      const s=Math.min(73,(w-104)/5),left=(w-5*s)/2,right=w-left
-      const top=18,turn=top+s,base=top+4*s
-      const project=([x,y])=>[left+x*s,base-y*s]
-      const estimated=actual.map(([x,y],i)=>[x,y+(i>0?errors[mode][i-1]:0)])
-      const [posB,posA]=[1,2].map(i=>norm(sub(estimated[i],actual[i])))
-      const rel=norm(sub(sub(estimated[2],estimated[1]),sub(actual[2],actual[1])))
-      const rmse=Math.sqrt((posB*posB+posA*posA)/2)
-      const a=actual.map(project),p=estimated.map(project)
+      const s=Math.min(47,(w-104)/3),left=(w-3*s)/2,right=w-left
+      const turn=27+s,base=turn+5*s
+      const [b,c]=errors[mode],has=b!==null,bx=turn-b*s,cx=turn-c*s
       svg.setAttribute('viewBox',[0,0,w,base+24].join(' '))
       svg.replaceChildren()
-      for(let i=0;i<=5;i++)line(left+i*s,top,right-(5-i)*s,base,faint)
-      for(let i=0;i<=4;i++)line(left,top+i*s,right,top+i*s,faint)
-      const path=ps=>ps.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ')
-      add('path',{d:path(a),stroke:real,'stroke-width':5,fill:'none','stroke-linejoin':'round'})
-      add('path',{d:path(p),stroke:paper,'stroke-width':4,'stroke-dasharray':'7 5',fill:'none'})
-      add('path',{d:path(p),stroke:est,'stroke-width':2.7,'stroke-dasharray':'7 5',fill:'none'})
-      for(const [x,y] of a)add('circle',{cx:x,cy:y,r:7,fill:paper,stroke:real,'stroke-width':2.6})
-      for(const [x,y] of p)add('rect',{x:x-3.6,y:y-3.6,width:7.2,height:7.2,fill:est,transform:'rotate(45 '+x+' '+y+')'})
-      for(const [x,e,dir] of [[left,posA,-1],[right,posB,1]]){
+      for(let i=0;i<=3;i++)line(left+i*s,27,left+i*s,base,faint)
+      for(let i=0;i<=6;i++)line(left,27+i*s,right,27+i*s,faint)
+      line(left,base,left,turn,real,4)
+      line(left,turn,right,turn,real,4)
+      for(const [x,y] of [[left,base],[left,turn],[right,turn]])add('circle',{cx:x,cy:y,r:6,fill:paper,stroke:real,'stroke-width':2.6})
+      if(has){
+        line(left,bx,right,cx,paper,4,'7 5')
+        line(left,bx,right,cx,est,2.7,'7 5')
+      }
+      for(const [x,y,dir,e] of [[left,bx,-1,b],[right,cx,1,c]]){
+        if(e==null) continue
+        add('rect',{x:x-4,y:y-4,width:8,height:8,fill:est,transform:'rotate(45 '+x+' '+y+')'})
         const dx=x+dir*14
         if(e){
-          line(dx,turn,dx,top,dim,1.2)
-          for(const y of [turn,top])line(dx-3,y,dx+3,y,dim,1.2)
-        }else{
-          line(dx,turn,dx+dir*4,turn,dim)
+          line(dx,turn,dx,y,dim,1.2)
+          for(const yp of [turn,y])line(dx-3,yp,dx+3,yp,dim,1.2)
+          label(dx+dir*5,(turn+y)/2,'1 m',fs,600,dir===1?'start':'end')
         }
-        label(x+dir*23,e?(turn+top)/2:turn,e+' m',fs,600,dir===1?'start':'end')
       }
-      label(left,turn+22,'A 도착',fs,600)
-      label(right-7,turn+22,'B 회전',fs,600,'end')
-      label(right-14,base,'C 복귀 시작',fs,600,'end')
-      const mid=(left+right)/2
-      label(mid,turn+21,'5 m',fs)
-      line(mid-19,turn+21,mid-35,turn+21,dim,1.5)
-      line(mid-35,turn+21,mid-30,turn+17,dim,1.5)
-      line(mid-35,turn+21,mid-30,turn+25,dim,1.5)
-      const cy=(turn+base)/2
-      label(right-26,cy+7,'3 m',fs)
-      line(right-26,cy-7,right-26,cy-21,dim,1.5)
-      line(right-30,cy-16,right-26,cy-21,dim,1.5)
-      line(right-22,cy-16,right-26,cy-21,dim,1.5)
-      const tx=left,ty=turn+s*1.43
-      label(tx,ty,'기준점 위치 오차',fs,500,'start')
-      label(tx,ty+26,'B  '+posB+' m     A  '+posA+' m',w<400?16:18,600,'start')
+      label(left,base+15,'A 출발',fs,600)
+      label(left+12,turn+21,'B 회전',fs,600,'start')
+      label(right,turn+21,'C 도착',fs,600)
+      label((left+right)/2,12,'3 m →',fs)
+      label(left-10,turn+2.5*s,'5 m ↑',fs,550,'end')
+      label(left+22,turn+2.5*s-13,'기준점 위치 오차',fs,500,'start')
+      label(left+22,turn+2.5*s+12,'B  '+(has?b+' m':'미인식')+'   C  '+c+' m',fs,650,'start')
+      const rmse=has?Math.sqrt((b*b+c*c)/2):c
       find('#t24-rmse').textContent=rmse.toFixed(2)+' m'
-      find('#t24-rel').textContent=rel.toFixed(2)+' m'
-      const description='C에서 복귀를 시작해 3 m 뒤 B에서 왼쪽으로 꺾고 5 m 뒤 A에 도착. B 위치 오차 '+posB+' m, A 위치 오차 '+posA+' m.'
-      svg.setAttribute('aria-label',description)
-      find('#t24-a11y').textContent=description
+      find('#t24-rel').textContent=has?Math.abs(b-c).toFixed(2)+' m':'계산 불가'
+      svg.setAttribute('aria-label','A에서 정면 5 m 뒤 B에서 우회전하고 3 m 뒤 C 도착. B '+(has?b+' m 오차':'미인식')+', C '+c+' m 오차.')
+      find('#t24-a11y').textContent=has?'위치 기록 2/2 · B와 C의 오차 차이가 구간 이동 오차다.':'위치 기록 1/2 · C만 채점했다. B를 놓쳐 구간 이동 오차는 알 수 없다.'
       btn.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
     }
     function restore(state){
