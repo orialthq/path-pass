@@ -129,7 +129,6 @@ function render(n,initial=false,mode=deep){
  record=deep?st.advanced:st
  course=deep?deepLessons:lessons
  $art.dataset.level=deep?'deep':'basic'
- $('.brand').href=chapterLink(1)
  navmenu(false);if($dlg.open)$dlg.close()
  if(old!==group(n))opened=new Set([group(n)]);else opened.add(group(n))
  const l=course[n-1],i=group(n)
